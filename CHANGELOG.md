@@ -4,6 +4,8 @@ All notable changes to `arch-app-services` will be documented in this file.
 
 ## [Unreleased]
 
+- ✨ **Added**: empty marker interfaces `ArchDataBuilder`, `ArchDataValidator`, `ArchModelManager`, `ArchRepository`, `ArchResult` and `ArchService`, in the style of `ArchAction`; the architecture-layer rules recognise a class marked with `ArchService`, `ArchRepository` or `ArchModelManager`, and the Data Validator rules recognise a class marked with `ArchDataValidator` whatever its name (#173)
+
 ## [0.5.3] - 2026-11-21
 
 - ✨ **Added**: package PHPStan now registers `NoSimpleLogicActionsRule`; simple one-call examples were removed so `composer analyse` passes without `ignoreErrors` (#156)

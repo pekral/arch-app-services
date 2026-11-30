@@ -36,7 +36,10 @@ test(
 )->with([
     'Action' => ['PublicMutableDependencyAction.php', 'PublicMutableDependencyAction'],
     'Model Manager' => ['MutableDependencyModelManager.php', 'MutableDependencyModelManager'],
+    'Model Manager marked with ArchModelManager' => ['MarkedMutableDependencyModelManager.php', 'MarkedMutableDependencyModelManager'],
     'Repository' => ['PublicDependencyRepository.php', 'PublicDependencyRepository'],
+    'Repository marked with ArchRepository' => ['MarkedMutableDependencyRepository.php', 'MarkedMutableDependencyRepository'],
+    'Service marked with ArchService' => ['MarkedMutableDependencyService.php', 'MarkedMutableDependencyService'],
 ]);
 
 test(
