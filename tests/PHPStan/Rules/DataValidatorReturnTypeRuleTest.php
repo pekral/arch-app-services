@@ -28,6 +28,14 @@ test('DataValidatorReturnTypeRule reports public Data Validator methods without 
     ));
 });
 
+test('DataValidatorReturnTypeRule reports a class marked with ArchDataValidator whatever its name', function (): void {
+    $errors = PhpstanFixtureRunner::run(DATA_VALIDATOR_RETURN_TYPE_FIXTURES);
+
+    expect($errors['MarkedOrderChecker.php'] ?? [])->toBe([
+        dataValidatorReturnTypeMessage('Pekral\Arch\Tests\Fixtures\PHPStan\DataValidatorReturnTypeRule\Validators\MarkedOrderChecker::errors'),
+    ]);
+});
+
 test('DataValidatorReturnTypeRule ignores a Data Validator outside the configured namespaces', function (): void {
     $errors = PhpstanFixtureRunner::run(DATA_VALIDATOR_RETURN_TYPE_FIXTURES);
 
