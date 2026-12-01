@@ -4,7 +4,7 @@ This project includes custom PHPStan rules to enforce architectural patterns and
 
 ## Rule summary
 
-The package ships **26 rules** in the `Pekral\Arch\PHPStan\Rules` namespace. Register the rules you want in your PHPStan configuration; installation alone does not enable them. See [Configuration](#configuration).
+The package ships **27 rules** in the `Pekral\Arch\PHPStan\Rules` namespace. Register the rules you want in your PHPStan configuration; installation alone does not enable them. See [Configuration](#configuration).
 
 Each example below is a shortened fragment that the rule **reports**, in the context described by its TL;DR. Rule names link to their implementation.
 
