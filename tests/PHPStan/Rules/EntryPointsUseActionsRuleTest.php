@@ -11,6 +11,8 @@ const ENTRY_POINTS_ALIAS_FIXTURES = __DIR__ . '/../../../tests/fixtures/PHPStan/
 
 const ENTRY_POINTS_ROUTE_CLOSURE = 'route closure';
 
+const ENTRY_POINTS_ROUTE_ACTION = 'route action';
+
 const ENTRY_POINTS_NAMESPACE = 'Pekral\Arch\Tests\Fixtures\PHPStan\EntryPointsUseActionsRule\\';
 
 const ENTRY_POINTS_ADVICE = 'Inject an Action and let it reach the Service or Model Manager. A Repository read is allowed.';
@@ -106,15 +108,22 @@ test('EntryPointsUseActionsRule reports a class in the default controller namesp
         )))->toBe($expected);
 });
 
-test('EntryPointsUseActionsRule reports a static call on an expression receiver and a Service resolved through app()', function (): void {
-    $controller = ENTRY_POINTS_NAMESPACE . 'ExpressionReceiverController';
-
-    expect(entryPointFindings('ExpressionReceiverController.php'))->toBe([
-        entryPointCall($controller, 'make', entryPointService('FeedService')),
-        entryPointCall($controller, 'find', entryPointService('FeedService')),
-        entryPointCall($controller, 'create', entryPointService('FeedService')),
-    ]);
-});
+test(
+    'EntryPointsUseActionsRule reports a static call on an expression receiver and a Service resolved through app() or resolve() with and without Larastan',
+    function (string $config): void {
+        $controller = ENTRY_POINTS_NAMESPACE . 'ExpressionReceiverController';
+    
+        expect(entryPointFindings('ExpressionReceiverController.php', ENTRY_POINTS_FIXTURES, $config))->toBe([
+            entryPointCall($controller, 'make', entryPointService('FeedService')),
+            entryPointCall($controller, 'find', entryPointService('FeedService')),
+            entryPointCall($controller, 'create', entryPointService('FeedService')),
+            entryPointCall($controller, 'find', entryPointService('FeedService')),
+        ]);
+    },
+)->with([
+    'with Larastan' => 'phpstan.test.neon',
+    'without Larastan' => 'phpstan.test.no-larastan.neon',
+]);
 
 test('EntryPointsUseActionsRule reports first-class callables and array callables of a Service', function (): void {
     $controller = ENTRY_POINTS_NAMESPACE . 'CallableFormsController';
@@ -148,7 +157,7 @@ test('EntryPointsUseActionsRule reports closure and arrow function parameters ty
 });
 
 test(
-    'EntryPointsUseActionsRule reports a Service and a Model Manager inside route and Artisan command closures with and without Larastan',
+    'EntryPointsUseActionsRule reports route closures and route actions but not the scheduler, with and without Larastan',
     function (string $config): void {
         expect(entryPointFindings('RouteClosures.php', ENTRY_POINTS_FIXTURES, $config))->toEqualCanonicalizing([
             entryPointInjection(ENTRY_POINTS_ROUTE_CLOSURE, entryPointService('FeedService'), 'feeds'),
@@ -158,6 +167,10 @@ test(
             entryPointCall(ENTRY_POINTS_ROUTE_CLOSURE, 'make', entryPointService('FeedService')),
             entryPointInjection(ENTRY_POINTS_ROUTE_CLOSURE, entryPointService('FeedService'), 'feeds'),
             entryPointCall(ENTRY_POINTS_ROUTE_CLOSURE, 'find', entryPointService('FeedService')),
+            entryPointCall(ENTRY_POINTS_ROUTE_CLOSURE, 'make', entryPointService('FeedService')),
+            entryPointCall(ENTRY_POINTS_ROUTE_ACTION, 'create', entryPointService('FeedService')),
+            entryPointCall(ENTRY_POINTS_ROUTE_ACTION, 'store', entryPointModelManager()),
+            entryPointCall(ENTRY_POINTS_ROUTE_ACTION, 'find', entryPointService('FeedService')),
         ]);
     },
 )->with([

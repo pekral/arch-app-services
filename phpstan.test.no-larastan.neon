@@ -18,11 +18,3 @@ services:
         class: Pekral\Arch\PHPStan\Rules\EntryPointsUseActionsRule
         tags:
             - phpstan.rules.rule
-    -
-        class: Pekral\Arch\PHPStan\Rules\EntryPointMethodCallablesRule
-        tags:
-            - phpstan.rules.rule
-    -
-        class: Pekral\Arch\PHPStan\Rules\EntryPointStaticCallablesRule
-        tags:
-            - phpstan.rules.rule

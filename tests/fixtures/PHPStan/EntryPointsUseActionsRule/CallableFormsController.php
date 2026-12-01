@@ -21,6 +21,9 @@ final class CallableFormsController extends Controller
             [FeedService::class, 'make'],
             [$this->service(), $this->methodName()],
             ['status', 'create'],
+            ['type' => FeedService::class, 'label' => 'Feeds'],
+            [$this->service(), 'create', 'extra'],
+            ['receiver' => $this->service(), 'create'],
             [new FeedRepository(), 'countFeeds'],
         ];
     }
