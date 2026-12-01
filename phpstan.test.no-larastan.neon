@@ -1,0 +1,16 @@
+parameters:
+    level: max
+    tmpDir: build/phpstan-test-no-larastan
+    treatPhpDocTypesAsCertain: false
+
+    bootstrapFiles:
+        - vendor/autoload.php
+
+    scanDirectories:
+        - phpstan
+
+services:
+    -
+        class: Pekral\Arch\PHPStan\Rules\NoDispatchInServicesRule
+        tags:
+            - phpstan.rules.rule

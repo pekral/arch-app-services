@@ -7,6 +7,10 @@ use Pekral\Arch\Tests\PHPStan\Helpers\PhpstanFixtureRunner;
 
 const NO_DISPATCH_IN_SERVICES_FIXTURES = __DIR__ . '/../../../tests/fixtures/PHPStan/NoDispatchInServicesRule';
 
+const NO_DISPATCH_IN_SERVICES_ALIAS_FIXTURES = __DIR__ . '/../../../tests/fixtures/PHPStan/NoDispatchInServicesRuleAliases';
+
+const NO_DISPATCH_IN_SERVICES_ALIAS_NAMESPACE = 'Pekral\Arch\Tests\Fixtures\PHPStan\NoDispatchInServicesRuleAliases\\';
+
 const NO_DISPATCH_IN_SERVICES_NAMESPACE = 'Pekral\Arch\Tests\Fixtures\PHPStan\NoDispatchInServicesRule\\';
 
 const NO_DISPATCH_IN_SERVICES_ADVICE = 'Move the orchestration into an Action and keep the Service method to one read or one write.';
@@ -137,3 +141,30 @@ test('NoDispatchInServicesRule reports every violation with its ignore identifie
         ->and($identifiers['MarkedDispatchingService.php'] ?? [])->toBe([NoDispatchInServicesRule::IDENTIFIER])
         ->and($identifiers)->not->toHaveKey('OutsideTheServiceLayer.php');
 });
+
+test('NoDispatchInServicesRule reports the global facade aliases in a Service with and without Larastan', function (string $config): void {
+    $errors = PhpstanFixtureRunner::run(NO_DISPATCH_IN_SERVICES_ALIAS_FIXTURES, $config);
+
+    expect(array_values(array_filter(
+        $errors['AliasDispatchingService.php'] ?? [],
+        static fn (string $message): bool => str_ends_with($message, NO_DISPATCH_IN_SERVICES_ADVICE),
+    )))->toBe(array_map(
+        static fn (string $construct): string => sprintf(
+            'Service %sAliasDispatchingService must not dispatch a job or event with %s. %s',
+            NO_DISPATCH_IN_SERVICES_ALIAS_NAMESPACE,
+            $construct,
+            NO_DISPATCH_IN_SERVICES_ADVICE,
+        ),
+        [
+            noDispatchInServiceFacade('Bus', 'dispatch'),
+            noDispatchInServiceFacade('Event', 'dispatch'),
+            noDispatchInServiceFacade('Event', 'until'),
+            noDispatchInServiceFacade('Event', 'flush'),
+            noDispatchInServiceFacade('Queue', 'push'),
+            noDispatchInServiceFacade('Broadcast', 'event'),
+        ],
+    ));
+})->with([
+    'with Larastan' => 'phpstan.test.neon',
+    'without Larastan' => 'phpstan.test.no-larastan.neon',
+]);

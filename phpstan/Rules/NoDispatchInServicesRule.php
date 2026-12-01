@@ -225,7 +225,12 @@ final readonly class NoDispatchInServicesRule implements Rule
     {
         $classNames = $receiverType->getObjectClassNames();
 
-        if ($receiverType->getObjectClassReflections() !== [] || count($classNames) !== 1) {
+        $isUserDefinedClass = array_any(
+            $receiverType->getObjectClassReflections(),
+            static fn (ClassReflection $receiver): bool => !$receiver->isBuiltin(),
+        );
+
+        if ($isUserDefinedClass || count($classNames) !== 1) {
             return $receiverType;
         }
 
