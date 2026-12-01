@@ -17,7 +17,8 @@ use PHPStan\Reflection\ClassReflection;
  * Decides whether a class belongs to one of the package architecture layers: an Action (implements
  * ArchAction), a Service (extends BaseModelService or implements ArchService), a Repository (implements
  * Repository or ArchRepository) or a Model Manager (implements ModelManager or ArchModelManager). The
- * decision uses type relationships, never class-name suffixes.
+ * decision uses type relationships, never class-name suffixes. The `is*Type()` methods also accept an
+ * interface or an abstract class, so a rule can classify the declared type of a parameter or a receiver.
  *
  * Shared by every rule that guards the state and construction of architecture-layer objects, so all
  * of them recognise the same layers.
@@ -30,13 +31,17 @@ final class ArchitectureLayerMatcher
         ArchService::class,
     ];
 
+    private const array MODEL_MANAGER_TYPES = [
+        ModelManager::class,
+        ArchModelManager::class,
+    ];
+
     private const array LAYER_TYPES = [
         ArchAction::class,
         ...self::SERVICE_TYPES,
         Repository::class,
         ArchRepository::class,
-        ModelManager::class,
-        ArchModelManager::class,
+        ...self::MODEL_MANAGER_TYPES,
     ];
 
     public static function isArchitectureClass(ClassReflection $classReflection): bool
@@ -50,7 +55,17 @@ final class ArchitectureLayerMatcher
 
     public static function isService(ClassReflection $classReflection): bool
     {
-        return $classReflection->isClass() && self::isOfAnyType($classReflection, self::SERVICE_TYPES);
+        return $classReflection->isClass() && self::isServiceType($classReflection);
+    }
+
+    public static function isServiceType(ClassReflection $classReflection): bool
+    {
+        return self::isOfAnyType($classReflection, self::SERVICE_TYPES);
+    }
+
+    public static function isModelManagerType(ClassReflection $classReflection): bool
+    {
+        return self::isOfAnyType($classReflection, self::MODEL_MANAGER_TYPES);
     }
 
     /**

@@ -4,7 +4,7 @@ This project includes custom PHPStan rules to enforce architectural patterns and
 
 ## Rule summary
 
-The package ships **29 rules** in the `Pekral\Arch\PHPStan\Rules` namespace. Register the rules you want in your PHPStan configuration; installation alone does not enable them. See [Configuration](#configuration).
+The package ships **30 rules** in the `Pekral\Arch\PHPStan\Rules` namespace. Register the rules you want in your PHPStan configuration; installation alone does not enable them. See [Configuration](#configuration).
 
 Each example below is a shortened fragment that the rule **reports**, in the context described by its TL;DR. Rule names link to their implementation.
 
@@ -141,6 +141,18 @@ public function __invoke(): void
 
 ```php
 dispatch(new RefreshRssFeed($feed->uid));
+```
+
+### Entry points
+
+#### [EntryPointsUseActionsRule](../phpstan/Rules/EntryPointsUseActionsRule.php)
+
+**TL;DR:** A controller, a console command or a class in a configured namespace must not depend on a Service or a Model Manager; it calls an Action. A Repository read is allowed. Error identifier: `arch.entryPointUsesAction`.
+
+**Example reported:** In a controller.
+
+```php
+$this->feeds->create($data);
 ```
 
 ### Data access
@@ -1563,6 +1575,90 @@ parameters:
             path: app/Services/LegacyFeedModelService.php
 ```
 
+### 24. EntryPointsUseActionsRule
+
+**Purpose:** Makes an Action the only way an entry point reaches the Service and the Model Manager layers.
+
+**Rationale:** An Action is the entry point of data into the application. A controller or a command that calls a Service write or a Model Manager itself puts an orchestration step outside the Action layer, where `NoDispatchInServicesRule` and `NoSimpleLogicActionsRule` no longer apply.
+
+**Entry points:** a class is an entry point when it
+- extends `Illuminate\Routing\Controller` (a controller);
+- extends `Illuminate\Console\Command` (a console command);
+- lives in a namespace listed in the optional `entryPointNamespaces` argument (jobs, listeners, Livewire components). Without the argument only controllers and console commands are entry points.
+
+A class that is an Action, a Service, a Repository or a Model Manager is never an entry point, even inside a listed namespace.
+
+**Layers:** a Service is a class that extends `BaseModelService` or implements `ArchService`; a Model Manager implements `ModelManager` or `ArchModelManager`. Both are the types `ArchitectureLayerMatcher` recognises; the rule never looks at a class name. A parameter or a receiver typed as an interface of these layers counts as well.
+
+**Error identifier:** `arch.entryPointUsesAction`
+
+**Behavior:** reported under the one identifier, in an entry point:
+- a parameter of the constructor or of any other method typed as a Service or a Model Manager (also nullable);
+- a method call (`$this->feeds->create()`, `$managers->store()`, `$feeds?->find()`) or a static call (`FeedService::make()`) on a Service or a Model Manager, including a call with a dynamic method name.
+
+**Exception:** a Repository is allowed in an entry point. A Repository is read-only, so a read-only controller action such as `show()` keeps one Repository read without an Action. A Service is reported even for a read, because a Service combines the Repository with the Model Manager; read through the Repository instead. A call through a type PHPStan cannot resolve (`mixed`) is not reported.
+
+**Example violation:**
+
+```php
+final class FeedController extends Controller
+{
+    public function __construct(private readonly RssFeedModelService $feeds) {} // ❌ Service injected
+
+    public function store(Request $request): JsonResponse
+    {
+        return response()->json($this->feeds->create($request->validated())); // ❌ Service write
+    }
+}
+```
+
+**Correct approach:**
+
+```php
+final class FeedController extends Controller
+{
+    public function __construct(
+        private readonly CreateRssFeed $createFeed,
+        private readonly RssFeedRepository $feeds,
+    ) {}
+
+    public function store(Request $request): JsonResponse
+    {
+        return response()->json(($this->createFeed)()); // ✅ Action
+    }
+
+    public function show(string $uid): JsonResponse
+    {
+        return response()->json($this->feeds->getOneByParams(['uid' => $uid])); // ✅ Repository read
+    }
+}
+```
+
+**Configuration of `entryPointNamespaces` (optional):**
+
+```neon
+services:
+    -
+        class: Pekral\Arch\PHPStan\Rules\EntryPointsUseActionsRule
+        arguments:
+            entryPointNamespaces:
+                - App\Jobs\
+                - App\Listeners\
+                - App\Livewire\
+        tags:
+            - phpstan.rules.rule
+```
+
+**Legitimate exception:** use PHPStan's standard `ignoreErrors` on the identifier, scoped to the file:
+
+```neon
+parameters:
+    ignoreErrors:
+        -
+            identifier: arch.entryPointUsesAction
+            path: app/Http/Controllers/LegacyFeedController.php
+```
+
 ## Configuration
 
 The rules are configured in `phpstan.neon`:
@@ -1655,6 +1751,10 @@ services:
             - phpstan.rules.rule
     -
         class: Pekral\Arch\PHPStan\Rules\NoDispatchInServicesRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Pekral\Arch\PHPStan\Rules\EntryPointsUseActionsRule
         tags:
             - phpstan.rules.rule
 ```
