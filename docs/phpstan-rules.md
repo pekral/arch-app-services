@@ -169,7 +169,7 @@ $query->whereRaw("price > {$column}");
 
 #### [NoDataBuildersInArchitectureLayersRule](../phpstan/Rules/NoDataBuildersInArchitectureLayersRule.php)
 
-**TL;DR:** A Model Manager, Service or Repository receives ready data; the Action builds it. A class implementing `ArchDataBuilder` is not injected, received, instantiated (also inside a trait the class uses) or used through the `DataBuilder` trait in those layers. Actions are not reported.
+**TL;DR:** A Model Manager, Service or Repository receives ready data; the Action builds it. A class implementing `ArchDataBuilder` is not injected, received, instantiated (also inside a trait the class uses) or used through the `DataBuilder` trait in those layers. Actions are not reported. Register it together with `NoDataBuildersInTraitMethodsRule`, which checks the methods of the traits a class uses; without it only the class body and the properties of its traits are checked.
 
 **Example reported:** In a Model Manager.
 
@@ -1389,7 +1389,7 @@ This package does not register the rule in its own `phpstan.neon`: the Actions i
 - instantiates a Data Builder with `new`;
 - uses the `Pekral\Arch\DataBuilder\DataBuilder` trait.
 
-A trait the target class uses is part of the class: a trait method that declares a Data Builder parameter, or instantiates a Data Builder with `new`, is reported for the target class, at the line of the trait file. This part runs in `NoDataBuildersInTraitMethodsRule`, a companion that delegates to this rule, so register both rules. A trait used only by an Action or by a class outside the architecture layers is not reported.
+A trait the target class uses is part of the class. A property typed as a Data Builder that the trait declares is reported by this rule. A trait method that declares a Data Builder parameter, or instantiates a Data Builder with `new` (a parameter default included), is reported by `NoDataBuildersInTraitMethodsRule`, a companion rule, so register both rules. Both report in the trait file, at the line of the trait code, in the context of the class that uses the trait. A trait used only by an Action or by a class outside the architecture layers is not reported.
 
 **Example violation:**
 

@@ -120,8 +120,18 @@ test('NoDataBuildersInArchitectureLayersRule reports new of a Data Builder in a 
     ]);
 });
 
+test('NoDataBuildersInArchitectureLayersRule reports new of a Data Builder in a parameter default of a trait method', function (): void {
+    expect(noDataBuilderTraitFindings('TraitBuilderParameterDefault', 'TraitParameterDefaultModelManager'))->toBe([
+        sprintf(
+            '%1$sTraitParameterDefaultModelManager instantiates a Data Builder with "new".%2$s',
+            NO_DATA_BUILDERS_NAMESPACE,
+            NO_DATA_BUILDERS_ADVICE,
+        ),
+    ]);
+});
+
 test('NoDataBuildersInArchitectureLayersRule reports a property typed as a Data Builder declared in a trait the target class uses', function (): void {
-    expect(noDataBuilderFindings()['TraitPropertyModelManager.php'] ?? [])->toBe([
+    expect(noDataBuilderTraitFindings('TraitBuilderProperty', 'TraitPropertyModelManager'))->toBe([
         sprintf(
             'Property %sTraitPropertyModelManager::$payloadBuilder is typed as a Data Builder.%s',
             NO_DATA_BUILDERS_NAMESPACE,
