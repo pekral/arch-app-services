@@ -4,10 +4,16 @@ declare(strict_types = 1);
 
 namespace Pekral\Arch\PHPStan\Rules;
 
+use Illuminate\Bus\PendingBatch;
+use Illuminate\Contracts\Bus\Dispatcher as BusDispatcher;
+use Illuminate\Contracts\Events\Dispatcher as EventDispatcher;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable as JobDispatchable;
+use Illuminate\Foundation\Bus\DispatchesJobs;
+use Illuminate\Foundation\Bus\PendingChain;
 use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Foundation\Events\Dispatchable as EventDispatchable;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -15,6 +21,7 @@ use Pekral\Arch\PHPStan\Support\ArchitectureLayerMatcher;
 use PhpParser\Node;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
@@ -24,20 +31,9 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
 
 /**
- * Forbids a job or event dispatch inside a Service (a class that extends `BaseModelService` or implements
- * `ArchService`). A Service combines a Repository (reads) with a Model Manager (writes); the orchestration
- * of a business operation, including its side effects, belongs to an Action.
- *
- * Reported constructs: the helpers `dispatch()`, `dispatch_sync()`, `event()` and `broadcast()`; the facade
- * calls `Bus::dispatch*()`, `Event::dispatch*()` and `Queue::push*()`; a static `dispatch*()` call on a
- * class that implements `ShouldQueue` or uses a `Dispatchable` trait; and the creation of a `PendingDispatch`.
- * The same constructs in an Action, a Job or any class outside the architecture layers are not reported.
- *
- * A legitimate exception is silenced with PHPStan's standard `ignoreErrors` on the identifier
- * `arch.noDispatchInService`, scoped to the file.
- *
  * @implements \PHPStan\Rules\Rule<\PhpParser\Node\Expr\CallLike>
  */
 final readonly class NoDispatchInServicesRule implements Rule
@@ -49,10 +45,34 @@ final readonly class NoDispatchInServicesRule implements Rule
 
     private const array DISPATCH_HELPERS = ['dispatch', 'dispatch_sync', 'event', 'broadcast'];
 
-    private const array FACADE_DISPATCH_METHOD_PREFIXES = [
-        Bus::class => 'dispatch',
-        Event::class => 'dispatch',
-        Queue::class => 'push',
+    private const array BUS_METHODS = ['dispatch', 'dispatchsync', 'dispatchnow', 'dispatchafterresponse', 'dispatchtoqueue', 'bulk'];
+
+    private const array EVENT_METHODS = ['dispatch', 'until'];
+
+    private const array QUEUE_METHODS = ['push', 'pushon', 'pushraw', 'later', 'lateron', 'bulk'];
+
+    private const array BROADCAST_METHODS = ['event', 'queue'];
+
+    private const array PENDING_METHODS = ['dispatch', 'dispatchif', 'dispatchunless', 'dispatchafterresponse'];
+
+    private const array DISPATCHES_JOBS_METHODS = ['dispatch', 'dispatchsync'];
+
+    private const array DISPATCHING_METHODS_BY_TYPE = [
+        Broadcast::class => self::BROADCAST_METHODS,
+        Bus::class => self::BUS_METHODS,
+        BusDispatcher::class => self::BUS_METHODS,
+        Event::class => self::EVENT_METHODS,
+        EventDispatcher::class => self::EVENT_METHODS,
+        PendingBatch::class => self::PENDING_METHODS,
+        PendingChain::class => self::PENDING_METHODS,
+        Queue::class => self::QUEUE_METHODS,
+    ];
+
+    private const array GLOBAL_FACADE_ALIASES = [
+        'broadcast' => Broadcast::class,
+        'bus' => Bus::class,
+        'event' => Event::class,
+        'queue' => Queue::class,
     ];
 
     private const string DISPATCH_METHOD_PREFIX = 'dispatch';
@@ -101,6 +121,7 @@ final readonly class NoDispatchInServicesRule implements Rule
         return match (true) {
             $node instanceof FuncCall => $this->describeHelperCall($node),
             $node instanceof StaticCall => $this->describeStaticCall($node, $scope),
+            $node instanceof MethodCall => $this->describeMethodCall($node, $scope),
             $node instanceof New_ => $this->describePendingDispatch($node, $scope),
             default => null,
         };
@@ -130,38 +151,79 @@ final readonly class NoDispatchInServicesRule implements Rule
             return null;
         }
 
-        $methodName = $node->name->toLowerString();
+        $receiverType = $this->resolveGlobalFacadeAlias(
+            $node->class instanceof Name
+                ? $scope->resolveTypeByName($node->class)
+                : $scope->getType($node->class)->getObjectTypeOrClassStringObjectType(),
+        );
 
-        foreach ($this->receiverClasses($node, $scope) as $receiver) {
-            if ($this->isDispatchingCall($receiver, $methodName)) {
-                return sprintf('%s::%s()', $receiver->getName(), $node->name->toString());
+        return $this->describeKnownDispatcherCall($receiverType, $node->name)
+            ?? $this->describeJobStaticCall($receiverType, $node->name);
+    }
+
+    private function describeMethodCall(MethodCall $node, Scope $scope): ?string
+    {
+        if (!$node->name instanceof Identifier) {
+            return null;
+        }
+
+        $receiverType = $scope->getType($node->var);
+
+        return $this->describeKnownDispatcherCall($receiverType, $node->name)
+            ?? $this->describeDispatchesJobsCall($receiverType, $node->name);
+    }
+
+    private function describeKnownDispatcherCall(Type $receiverType, Identifier $method): ?string
+    {
+        foreach (self::DISPATCHING_METHODS_BY_TYPE as $dispatcherType => $methods) {
+            if (new ObjectType($dispatcherType)->isSuperTypeOf($receiverType)->yes() && in_array($method->toLowerString(), $methods, strict: true)) {
+                return sprintf('%s::%s()', $dispatcherType, $method->toString());
             }
         }
 
         return null;
     }
 
-    /**
-     * @return list<\PHPStan\Reflection\ClassReflection>
-     */
-    private function receiverClasses(StaticCall $node, Scope $scope): array
+    private function describeDispatchesJobsCall(Type $receiverType, Identifier $method): ?string
     {
-        $receiverType = $node->class instanceof Name
-            ? $scope->resolveTypeByName($node->class)
-            : $scope->getType($node->class)->getObjectTypeOrClassStringObjectType();
+        $usesDispatchesJobs = array_any(
+            $receiverType->getObjectClassReflections(),
+            static fn (ClassReflection $receiver): bool => array_key_exists(DispatchesJobs::class, $receiver->getTraits(recursive: true)),
+        );
 
-        return array_values($receiverType->getObjectClassReflections());
+        if (!$usesDispatchesJobs || !in_array($method->toLowerString(), self::DISPATCHES_JOBS_METHODS, strict: true)) {
+            return null;
+        }
+
+        return sprintf('%s::%s()', DispatchesJobs::class, $method->toString());
     }
 
-    private function isDispatchingCall(ClassReflection $receiver, string $methodName): bool
+    private function describeJobStaticCall(Type $receiverType, Identifier $method): ?string
     {
-        foreach (self::FACADE_DISPATCH_METHOD_PREFIXES as $facade => $prefix) {
-            if ($receiver->is($facade)) {
-                return str_starts_with($methodName, $prefix);
+        if (!str_starts_with($method->toLowerString(), self::DISPATCH_METHOD_PREFIX)) {
+            return null;
+        }
+
+        foreach ($receiverType->getObjectClassReflections() as $receiver) {
+            if ($this->isDispatchableClass($receiver)) {
+                return sprintf('%s::%s()', $receiver->getName(), $method->toString());
             }
         }
 
-        return str_starts_with($methodName, self::DISPATCH_METHOD_PREFIX) && $this->isDispatchableClass($receiver);
+        return null;
+    }
+
+    private function resolveGlobalFacadeAlias(Type $receiverType): Type
+    {
+        $classNames = $receiverType->getObjectClassNames();
+
+        if ($receiverType->getObjectClassReflections() !== [] || count($classNames) !== 1) {
+            return $receiverType;
+        }
+
+        $facade = self::GLOBAL_FACADE_ALIASES[strtolower($classNames[0])] ?? null;
+
+        return $facade === null ? $receiverType : new ObjectType($facade);
     }
 
     private function isDispatchableClass(ClassReflection $classReflection): bool

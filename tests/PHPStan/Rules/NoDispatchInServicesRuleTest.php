@@ -64,13 +64,54 @@ test('NoDispatchInServicesRule reports every dispatch construct inside a Service
     ]);
 });
 
+test('NoDispatchInServicesRule reports exactly the dispatching methods of the facades, dispatchers, pending chains and DispatchesJobs', function (): void {
+    $facade = noDispatchInServiceFacade(...);
+    $constructs = [
+        $facade('Bus', 'dispatch'),
+        $facade('Bus', 'dispatchSync'),
+        $facade('Bus', 'dispatchNow'),
+        $facade('Bus', 'dispatchAfterResponse'),
+        $facade('Bus', 'dispatchToQueue'),
+        $facade('Bus', 'bulk'),
+        $facade('Event', 'dispatch'),
+        $facade('Event', 'until'),
+        $facade('Queue', 'push'),
+        $facade('Queue', 'pushOn'),
+        $facade('Queue', 'pushRaw'),
+        $facade('Queue', 'later'),
+        $facade('Queue', 'laterOn'),
+        $facade('Queue', 'bulk'),
+        $facade('Broadcast', 'event'),
+        $facade('Broadcast', 'queue'),
+        'Illuminate\Contracts\Bus\Dispatcher::dispatch()',
+        'Illuminate\Contracts\Bus\Dispatcher::dispatchSync()',
+        'Illuminate\Contracts\Events\Dispatcher::dispatch()',
+        'Illuminate\Contracts\Events\Dispatcher::until()',
+        'Illuminate\Foundation\Bus\PendingChain::dispatch()',
+        'Illuminate\Foundation\Bus\PendingChain::dispatchIf()',
+        'Illuminate\Bus\PendingBatch::dispatch()',
+        'Illuminate\Bus\PendingBatch::dispatchAfterResponse()',
+        'Illuminate\Foundation\Bus\DispatchesJobs::dispatch()',
+        'Illuminate\Foundation\Bus\DispatchesJobs::dispatchSync()',
+        $facade('Bus', 'dispatch'),
+        $facade('Event', 'dispatch'),
+        $facade('Queue', 'push'),
+        $facade('Broadcast', 'event'),
+    ];
+
+    expect(noDispatchInServiceFindings('OrchestratingModelService.php'))->toBe(array_map(
+        static fn (string $construct): string => noDispatchInServiceMessage('OrchestratingModelService', $construct),
+        $constructs,
+    ));
+});
+
 test('NoDispatchInServicesRule checks a class marked with ArchService', function (): void {
     expect(noDispatchInServiceFindings('MarkedDispatchingService.php'))->toBe([
         noDispatchInServiceMessage('MarkedDispatchingService', noDispatchInServiceTarget('RefreshFeedJob', 'dispatch')),
     ]);
 });
 
-test('NoDispatchInServicesRule ignores calls that only resemble a dispatch inside a Service', function (): void {
+test('NoDispatchInServicesRule ignores fake-inspection and other non-dispatching methods inside a Service', function (): void {
     expect(noDispatchInServiceFindings('CleanModelService.php'))->toBe([]);
 });
 
@@ -82,6 +123,7 @@ test('NoDispatchInServicesRule reports every violation with its ignore identifie
     $identifiers = PhpstanFixtureRunner::runIdentifiers(NO_DISPATCH_IN_SERVICES_FIXTURES);
 
     expect(array_count_values($identifiers['DispatchingModelService.php'] ?? [])[NoDispatchInServicesRule::IDENTIFIER] ?? 0)->toBe(16)
+        ->and(array_count_values($identifiers['OrchestratingModelService.php'] ?? [])[NoDispatchInServicesRule::IDENTIFIER] ?? 0)->toBe(30)
         ->and($identifiers['MarkedDispatchingService.php'] ?? [])->toBe([NoDispatchInServicesRule::IDENTIFIER])
         ->and($identifiers)->not->toHaveKey('OutsideTheServiceLayer.php');
 });
