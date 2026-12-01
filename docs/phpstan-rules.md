@@ -4,7 +4,7 @@ This project includes custom PHPStan rules to enforce architectural patterns and
 
 ## Rule summary
 
-The package ships **25 rules** in the `Pekral\Arch\PHPStan\Rules` namespace. Register the rules you want in your PHPStan configuration; installation alone does not enable them. See [Configuration](#configuration).
+The package ships **26 rules** in the `Pekral\Arch\PHPStan\Rules` namespace. Register the rules you want in your PHPStan configuration; installation alone does not enable them. See [Configuration](#configuration).
 
 Each example below is a shortened fragment that the rule **reports**, in the context described by its TL;DR. Rule names link to their implementation.
 
@@ -164,6 +164,18 @@ $query->whereRaw("price > {$column}");
 ```
 
 `OnlyRepositoriesCanQueryDataRule` is stricter than `NoDirectDatabaseQueriesInActionsRule`: it also reports unfiltered reads such as `User::all()` inside Actions. Despite its name, it does not restrict reads in every other class.
+
+### Data building
+
+#### [NoDataBuildersInArchitectureLayersRule](../phpstan/Rules/NoDataBuildersInArchitectureLayersRule.php)
+
+**TL;DR:** A Model Manager, Service or Repository receives ready data; the Action builds it. A class implementing `ArchDataBuilder` is not injected, received, instantiated or used through the `DataBuilder` trait in those layers. Actions are not reported.
+
+**Example reported:** In a Model Manager.
+
+```php
+public function __construct(private UserPayloadBuilder $payloadBuilder) {}
+```
 
 ### Dependencies and state
 
@@ -1361,6 +1373,53 @@ This package does not register the rule in its own `phpstan.neon`: the Actions i
 
 **Legitimate exception:** a simple Action that several call sites reuse is silenced with PHPStan's standard `ignoreErrors` on the identifier, scoped to the file.
 
+### 21. NoDataBuildersInArchitectureLayersRule
+
+**Purpose:** Keeps Data Builders out of Model Managers, Services and Repositories. These layers receive a payload that is already built; the Action builds it.
+
+**Rationale:** A Model Manager only persists data (`create(array $data)`, `update(Model $model, array $data)`), a Repository only reads, and a Service combines the two. Building the payload belongs to the Action, which already owns data transformation. A Model Manager that injects a Data Builder builds its own input and hides that step from the Action that calls it.
+
+**Layer:** a target class is a Model Manager, a Service or a Repository: it extends or implements `BaseModelManager` (MySQL and DynamoDB), `ModelManager`, `BaseModelService`, `BaseRepository` (MySQL and DynamoDB), `Repository`, or one of the markers `ArchModelManager`, `ArchService`, `ArchRepository`. An Action (`ArchAction`) is never a target. A Data Builder is a class that implements `Pekral\Arch\DataBuilder\ArchDataBuilder`. The rule never looks at a class name, so a class called `UserDataBuilder` that does not implement the interface is not a Data Builder.
+
+**Error identifier:** `arch.noDataBuilderInLayer`
+
+**Behavior:** a target class is reported when it
+- declares a property typed as a Data Builder (a promoted constructor property is reported once, as its constructor parameter);
+- declares a constructor or method parameter typed as a Data Builder, including a nullable one;
+- instantiates a Data Builder with `new`;
+- uses the `Pekral\Arch\DataBuilder\DataBuilder` trait.
+
+**Example violation:**
+
+```php
+final class UserModelManager extends BaseModelManager
+{
+    public function __construct(private readonly UserPayloadBuilder $payloadBuilder) // ❌
+    {
+    }
+}
+```
+
+**Correct approach:** the Action builds the payload and passes the ready data on.
+
+```php
+final readonly class CreateUser implements ArchAction
+{
+    use DataBuilder; // ✅ an Action may build data
+
+    public function __construct(private UserModelService $userModelService)
+    {
+    }
+
+    public function __invoke(array $data): User
+    {
+        return $this->userModelService->create($this->build($data, [LowercaseEmailPipe::class]));
+    }
+}
+```
+
+**Legitimate exception:** use PHPStan's standard `ignoreErrors` on the identifier, scoped to the file.
+
 ## Configuration
 
 The rules are configured in `phpstan.neon`:
@@ -1437,6 +1496,10 @@ services:
             - phpstan.rules.rule
     -
         class: Pekral\Arch\PHPStan\Rules\JobRoutingOutsideJobRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Pekral\Arch\PHPStan\Rules\NoDataBuildersInArchitectureLayersRule
         tags:
             - phpstan.rules.rule
 ```
