@@ -4,7 +4,7 @@ This project includes custom PHPStan rules to enforce architectural patterns and
 
 ## Rule summary
 
-The package ships **28 rules** in the `Pekral\Arch\PHPStan\Rules` namespace. Register the rules you want in your PHPStan configuration; installation alone does not enable them. See [Configuration](#configuration).
+The package ships **29 rules** in the `Pekral\Arch\PHPStan\Rules` namespace. Register the rules you want in your PHPStan configuration; installation alone does not enable them. See [Configuration](#configuration).
 
 Each example below is a shortened fragment that the rule **reports**, in the context described by its TL;DR. Rule names link to their implementation.
 
@@ -130,6 +130,18 @@ public function __invoke(): void
 ```
 
 `ActionInvokeArgumentsRule` is stricter than the runtime API: enabling it requires adapting argument-based Actions such as the `UpdateUserName` example in the [README](../README.md#quick-start) to constructor-supplied inputs.
+
+### Services
+
+#### [NoDispatchInServicesRule](../phpstan/Rules/NoDispatchInServicesRule.php)
+
+**TL;DR:** A Service (extends `BaseModelService` or implements `ArchService`) must not dispatch a job or an event; the orchestration of side effects belongs to an Action. Error identifier: `arch.noDispatchInService`.
+
+**Example reported:** In a Service.
+
+```php
+dispatch(new RefreshRssFeed($feed->uid));
+```
 
 ### Data access
 
@@ -1477,6 +1489,72 @@ final class UserPayloadBuilder implements ArchDataBuilder
 
 **Legitimate exception:** use PHPStan's standard `ignoreErrors` on the identifier, scoped to the file.
 
+### 23. NoDispatchInServicesRule
+
+**Purpose:** Keeps job and event dispatch out of the Service layer.
+
+**Rationale:** A Service combines a Repository (reads) with a Model Manager (writes). A Service method that checks a precondition, persists data and dispatches a job in one call is a use case. The orchestration of a business operation (guards, side effects, job and event dispatch) belongs to an Action, the entry point of data into the application.
+
+**Layer:** a Service is a class that extends `Pekral\Arch\Service\BaseModelService` or implements `Pekral\Arch\Service\ArchService`, the same classes `ArchitectureLayerMatcher` recognises as a Service. The rule never looks at a class name.
+
+**Error identifier:** `arch.noDispatchInService`
+
+**Behavior:** every construct below is reported inside a Service under the one identifier:
+- the helpers `dispatch()`, `dispatch_sync()`, `event()` and `broadcast()`;
+- the facade calls `Bus::dispatch*()`, `Event::dispatch()` and `Queue::push*()`;
+- a static `dispatch*()` call (`dispatch()`, `dispatchSync()`, `dispatchIf()`, ...) on a class that implements `Illuminate\Contracts\Queue\ShouldQueue` or uses the `Illuminate\Foundation\Bus\Dispatchable` or `Illuminate\Foundation\Events\Dispatchable` trait, directly or through a parent class;
+- the creation of an `Illuminate\Foundation\Bus\PendingDispatch` with `new`.
+
+The same constructs in an Action, in a Job or in a class outside the architecture layers are not reported. Calls that only resemble a dispatch (`Bus::chain()`, `Queue::size()`, a `dispatch*()` method of a class that is neither a queued job nor `Dispatchable`) are not reported.
+
+**Example violation:**
+
+```php
+final readonly class RssFeedModelService extends BaseModelService
+{
+    public function createFeed(User $account, string $url): RssFeed
+    {
+        $account->checkMarketerFunctions();
+
+        $feed = $this->modelManager->create(['url' => $url]);
+
+        dispatch(new RefreshRssFeed($feed->uid)); // ❌ orchestration in a Service
+
+        return $feed;
+    }
+}
+```
+
+**Correct approach:** the Action orchestrates; the Service method does one read or one write.
+
+```php
+final readonly class CreateRssFeed implements ArchAction
+{
+    public function __construct(private RssFeedModelService $feeds) {}
+
+    public function __invoke(User $account, string $url): RssFeed
+    {
+        $account->checkMarketerFunctions();
+
+        $feed = $this->feeds->create(['url' => $url]);
+
+        RefreshRssFeed::dispatch($feed->uid); // ✅
+
+        return $feed;
+    }
+}
+```
+
+**Legitimate exception:** use PHPStan's standard `ignoreErrors` on the identifier, scoped to the file:
+
+```neon
+parameters:
+    ignoreErrors:
+        -
+            identifier: arch.noDispatchInService
+            path: app/Services/LegacyFeedModelService.php
+```
+
 ## Configuration
 
 The rules are configured in `phpstan.neon`:
@@ -1565,6 +1643,10 @@ services:
             - phpstan.rules.rule
     -
         class: Pekral\Arch\PHPStan\Rules\DataBuilderReturnDtoRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Pekral\Arch\PHPStan\Rules\NoDispatchInServicesRule
         tags:
             - phpstan.rules.rule
 ```

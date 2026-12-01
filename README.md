@@ -130,7 +130,17 @@ This Action takes its inputs as `__invoke()` arguments. The optional `ActionInvo
 
 The `#[InTransaction]` attribute requires the `TransactionAwareAction` trait and an explicit call to `executeWithTransactionAttribute()` inside the Action. The attribute alone does not wrap execution. See the [transaction example](examples/Actions/User/TransferUserDataAction.php).
 
-The package ships 28 PHPStan rules in the `Pekral\Arch\PHPStan\Rules` namespace. Installation alone does not enable them; register the rules you want in your PHPStan configuration. [All PHPStan rules: descriptions and reported examples](docs/phpstan-rules.md#rule-summary) helps you choose which rules to enable.
+The package ships 29 PHPStan rules in the `Pekral\Arch\PHPStan\Rules` namespace. Installation alone does not enable them; register the rules you want in your PHPStan configuration. [All PHPStan rules: descriptions and reported examples](docs/phpstan-rules.md#rule-summary) helps you choose which rules to enable.
+
+A Service combines reads and writes and does not orchestrate side effects. `NoDispatchInServicesRule` reports a job or event dispatch (`dispatch()`, `event()`, `Bus::dispatch*()`, `Queue::push*()`, `Job::dispatch*()`) inside a Service under the identifier `arch.noDispatchInService`; move the dispatch into an Action. Silence a legitimate exception with PHPStan's `ignoreErrors` on that identifier:
+
+```neon
+parameters:
+    ignoreErrors:
+        -
+            identifier: arch.noDispatchInService
+            path: app/Services/LegacyFeedModelService.php
+```
 
 ## Documentation
 

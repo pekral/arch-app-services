@@ -127,3 +127,7 @@ services:
         class: Pekral\Arch\PHPStan\Rules\DataBuilderReturnDtoRule
         tags:
             - phpstan.rules.rule
+    -
+        class: Pekral\Arch\PHPStan\Rules\NoDispatchInServicesRule
+        tags:
+            - phpstan.rules.rule
