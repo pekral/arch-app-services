@@ -26,6 +26,12 @@ abstract readonly class CleanModelService extends BaseModelService
         $this->dispatchQuietly();
     }
 
+    public function dynamicNamesAreNotResolved(string $function, string $method): void
+    {
+        $function('feed.created');
+        PlainReporter::{$method}();
+    }
+
     public function createsJobWithoutDispatching(): RefreshFeedJob
     {
         return new RefreshFeedJob();

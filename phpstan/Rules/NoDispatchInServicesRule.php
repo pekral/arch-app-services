@@ -170,15 +170,9 @@ final readonly class NoDispatchInServicesRule implements Rule
             return true;
         }
 
-        for ($current = $classReflection; $current instanceof ClassReflection; $current = $current->getParentClass()) {
-            $usedTraits = $current->getTraits(recursive: true);
+        $usedTraits = $classReflection->getTraits(recursive: true);
 
-            if (array_any(self::DISPATCHABLE_TRAITS, static fn (string $trait): bool => array_key_exists($trait, $usedTraits))) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(self::DISPATCHABLE_TRAITS, static fn (string $trait): bool => array_key_exists($trait, $usedTraits));
     }
 
 }
