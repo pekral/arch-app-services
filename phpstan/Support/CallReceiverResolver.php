@@ -17,10 +17,6 @@ use PHPStan\Type\Type;
 final class CallReceiverResolver
 {
 
-    /**
-     * Type of the receiver of a method call, or of the class of a static call named by a plain name.
-     * Any other node, and a static call on an expression, gives null.
-     */
     public static function callerType(Node $node, Scope $scope): ?Type
     {
         if ($node instanceof MethodCall) {
