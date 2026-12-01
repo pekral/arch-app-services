@@ -1499,13 +1499,20 @@ final class UserPayloadBuilder implements ArchDataBuilder
 
 **Error identifier:** `arch.noDispatchInService`
 
-**Behavior:** every construct below is reported inside a Service under the one identifier:
+**Behavior:** every construct below is reported inside a Service under the one identifier. The method lists are exact, never prefixes:
 - the helpers `dispatch()`, `dispatch_sync()`, `event()` and `broadcast()`;
-- the facade calls `Bus::dispatch*()`, `Event::dispatch()` and `Queue::push*()`;
+- the `Bus` facade and an injected `Illuminate\Contracts\Bus\Dispatcher` (also `Illuminate\Bus\Dispatcher`): `dispatch`, `dispatchSync`, `dispatchNow`, `dispatchAfterResponse`, `dispatchToQueue`, `bulk`;
+- the `Event` facade and an injected `Illuminate\Contracts\Events\Dispatcher` (also `Illuminate\Events\Dispatcher`): `dispatch`, `until`;
+- the `Queue` facade: `push`, `pushOn`, `pushRaw`, `later`, `laterOn`, `bulk`;
+- the `Broadcast` facade: `event`, `queue`;
+- `dispatch`, `dispatchIf`, `dispatchUnless` on a pending chain (`Bus::chain(...)`) and `dispatch`, `dispatchIf`, `dispatchUnless`, `dispatchAfterResponse` on a pending batch (`Bus::batch(...)`);
+- `dispatch` and `dispatchSync` of the `Illuminate\Foundation\Bus\DispatchesJobs` trait, called on a class that uses the trait (`$this->dispatch($job)`);
 - a static `dispatch*()` call (`dispatch()`, `dispatchSync()`, `dispatchIf()`, ...) on a class that implements `Illuminate\Contracts\Queue\ShouldQueue` or uses the `Illuminate\Foundation\Bus\Dispatchable` or `Illuminate\Foundation\Events\Dispatchable` trait, directly or through a parent class;
 - the creation of an `Illuminate\Foundation\Bus\PendingDispatch` with `new`.
 
-The same constructs in an Action, in a Job or in a class outside the architecture layers are not reported. Calls that only resemble a dispatch (`Bus::chain()`, `Queue::size()`, a `dispatch*()` method of a class that is neither a queued job nor `Dispatchable`) are not reported.
+The global facade aliases `\Bus`, `\Event`, `\Queue` and `\Broadcast` resolve to their facade classes and are checked the same way, unless the project declares a class of that name.
+
+The same constructs in an Action, in a Job or in a class outside the architecture layers are not reported. Methods that do not dispatch are not reported, for example the fake-inspection methods (`Bus::dispatched()`, `Bus::dispatchFakeBatch()`, `Event::dispatchedEvents()`, `Queue::pushed()`, `Queue::pushedJobs()`), `Bus::batch()`, `Bus::chain()` without `dispatch()`, `Event::push()`, `Queue::size()`, and a `dispatch*()` method of a class that is neither a queued job nor `Dispatchable`.
 
 **Example violation:**
 
