@@ -69,9 +69,16 @@ tar -xzf "$archive" --strip-components=1 -C "$source_dir"
 
 module="$source_dir/modules/turbocov.so"
 # `php -n` loads no ini file, so no PCOV or Xdebug can be present beside the module.
-"$php_bin" -n -d "extension=$module" -r '
-    if (!function_exists("pcov\\get_status") || phpversion("pcov") !== $argv[1] || pcov\get_status()["disabled_reason"] !== null) {
-        fwrite(STDERR, "The compiled TurboCov extension cannot collect coverage.\n");
+"$php_bin" -n -d "extension=$module" -d pcov.enabled=1 -d "pcov.directory=$repo_root/src" -r '
+    if (!function_exists("pcov\\get_status") || phpversion("pcov") !== $argv[1]) {
+        fwrite(STDERR, "The compiled TurboCov extension does not register as PCOV with version " . $argv[1] . ".\n");
+        exit(1);
+    }
+
+    $reason = pcov\get_status()["disabled_reason"];
+
+    if ($reason !== null) {
+        fwrite(STDERR, "The compiled TurboCov extension cannot collect coverage: " . $reason . "\n");
         exit(1);
     }
 ' "$version"
