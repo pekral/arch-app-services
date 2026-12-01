@@ -4,7 +4,7 @@ All notable changes to `arch-app-services` will be documented in this file.
 
 ## [Unreleased]
 
-- ✨ **Added**: `NoDataBuildersInArchitectureLayersRule` (`arch.noDataBuilderInLayer`) reports a Model Manager, Service or Repository (base class or `ArchModelManager` / `ArchService` / `ArchRepository` marker) that injects, receives or instantiates an `ArchDataBuilder` class, or uses the `DataBuilder` trait; Actions are not reported and a class is a Data Builder only when it implements `ArchDataBuilder` (#179)
+- ✨ **Added**: `NoDataBuildersInArchitectureLayersRule` (`arch.noDataBuilderInLayer`) reports a Model Manager, Service or Repository (base class or `ArchModelManager` / `ArchService` / `ArchRepository` marker) that injects, receives or instantiates an `ArchDataBuilder` class, in the class itself or in a method of a trait it uses (checked by the companion `NoDataBuildersInTraitMethodsRule`, which must be registered together with it), or uses the `DataBuilder` trait; Actions are not reported and a class is a Data Builder only when it implements `ArchDataBuilder` (#179)
 - ✨ **Added**: empty marker interfaces `ArchDataBuilder`, `ArchDataValidator`, `ArchModelManager`, `ArchRepository`, `ArchResult` and `ArchService`, in the style of `ArchAction`; the architecture-layer rules recognise a class marked with `ArchService`, `ArchRepository` or `ArchModelManager`, and the Data Validator rules recognise a class marked with `ArchDataValidator` whatever its name (#173)
 
 ## [0.5.3] - 2026-11-21

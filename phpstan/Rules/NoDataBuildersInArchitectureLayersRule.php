@@ -13,6 +13,7 @@ use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
 use PhpParser\Node\Param;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\ClassPropertiesNode;
@@ -33,6 +34,10 @@ use PHPStan\Type\TypeCombinator;
  * - declares a method or constructor parameter typed as a Data Builder,
  * - instantiates a Data Builder with `new`,
  * - uses the DataBuilder trait.
+ *
+ * A trait the target class uses is part of the class: NoDataBuildersInTraitMethodsRule hands every trait method
+ * to traitMethodErrors(), which applies the parameter and `new` checks of the class body to it. A trait used only
+ * by an Action or by a class outside the architecture layers is never reported.
  *
  * The target layers are the ones ArchitectureLayerMatcher recognises, except the Action: an Action builds the
  * payload and may use a Data Builder freely.
@@ -66,8 +71,25 @@ final readonly class NoDataBuildersInArchitectureLayersRule implements Rule
         return [
             ...$this->traitErrors($node, $classReflection),
             ...$this->propertyErrors($node, $classReflection->getName()),
-            ...$this->parameterErrors($node, $scope, $classReflection->getName()),
-            ...$this->instantiationErrors($node, $scope, $classReflection->getName()),
+            ...$this->parameterErrors($node->getClass()->getMethods(), $scope, $classReflection->getName()),
+            ...$this->instantiationErrors($node->getClass()->stmts, $scope, $classReflection->getName()),
+        ];
+    }
+
+    /**
+     * @return list<\PHPStan\Rules\IdentifierRuleError>
+     */
+    public function traitMethodErrors(ClassMethod $method, Scope $scope): array
+    {
+        $classReflection = $scope->getClassReflection();
+
+        if (!$scope->isInTrait() || !$classReflection instanceof ClassReflection || !$this->isTargetLayer($classReflection)) {
+            return [];
+        }
+
+        return [
+            ...$this->parameterErrors([$method], $scope, $classReflection->getName()),
+            ...$this->instantiationErrors($method->stmts ?? [], $scope, $classReflection->getName()),
         ];
     }
 
@@ -112,13 +134,14 @@ final readonly class NoDataBuildersInArchitectureLayersRule implements Rule
     }
 
     /**
+     * @param array<\PhpParser\Node\Stmt\ClassMethod> $methods
      * @return list<\PHPStan\Rules\IdentifierRuleError>
      */
-    private function parameterErrors(ClassPropertiesNode $node, Scope $scope, string $className): array
+    private function parameterErrors(array $methods, Scope $scope, string $className): array
     {
         $errors = [];
 
-        foreach ($node->getClass()->getMethods() as $method) {
+        foreach ($methods as $method) {
             foreach ($method->params as $param) {
                 if ($param->type === null || !$this->isDataBuilderType($scope->getFunctionType($param->type, isNullable: false, isVariadic: false))) {
                     continue;
@@ -135,13 +158,14 @@ final readonly class NoDataBuildersInArchitectureLayersRule implements Rule
     }
 
     /**
+     * @param array<\PhpParser\Node> $statements
      * @return list<\PHPStan\Rules\IdentifierRuleError>
      */
-    private function instantiationErrors(ClassPropertiesNode $node, Scope $scope, string $className): array
+    private function instantiationErrors(array $statements, Scope $scope, string $className): array
     {
         $errors = [];
 
-        foreach (new NodeFinder()->findInstanceOf($node->getClass()->stmts, New_::class) as $instantiation) {
+        foreach (new NodeFinder()->findInstanceOf($statements, New_::class) as $instantiation) {
             if (!$instantiation->class instanceof Name || !$this->isDataBuilderType($scope->resolveTypeByName($instantiation->class))) {
                 continue;
             }

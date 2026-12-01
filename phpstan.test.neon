@@ -46,6 +46,10 @@ services:
         tags:
             - phpstan.rules.rule
     -
+        class: Pekral\Arch\PHPStan\Rules\NoDataBuildersInTraitMethodsRule
+        tags:
+            - phpstan.rules.rule
+    -
         class: Pekral\Arch\PHPStan\Rules\OnlyRepositoriesCanQueryDataRule
         tags:
             - phpstan.rules.rule
