@@ -131,7 +131,7 @@ TData buildDto(mixed $data, string $dtoClass, array $pipelines = [])
 ```
 
 - **$data** and **$pipelines** – the same as in `build()`; the pipes run in the same order and keep working on arrays.
-- **$dtoClass** – a class extending `Spatie\LaravelData\Data`. The pipeline result is passed to `$dtoClass::from()`.
+- **$dtoClass** – a class extending `Spatie\LaravelData\Data`. Any other class throws an `InvalidArgumentException`. The pipeline result is passed to `$dtoClass::from()`.
 
 The return value is an instance of `$dtoClass`.
 

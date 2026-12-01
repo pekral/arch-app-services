@@ -12,6 +12,7 @@ use function app;
 use function collect;
 use function is_int;
 use function is_string;
+use function is_subclass_of;
 
 trait DataBuilder
 {
@@ -48,6 +49,10 @@ trait DataBuilder
      */
     public function buildDto(mixed $data, string $dtoClass, array $pipelines = []): Data
     {
+        if (!is_subclass_of($dtoClass, Data::class)) {
+            throw new InvalidArgumentException('The DTO class must extend ' . Data::class . '.');
+        }
+
         return $dtoClass::from($this->build($data, $pipelines));
     }
 

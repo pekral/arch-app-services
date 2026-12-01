@@ -78,6 +78,13 @@ test('buildDto builds the DTO from the input without pipelines', function (): vo
     expect($result->email)->toBe('Jane@Example.com');
 });
 
+test('buildDto throws exception when the class is not a DTO', function (): void {
+    $builder = new TestClassWithDataBuilder();
+
+    // @phpstan-ignore argument.type, argument.templateType
+    $builder->buildDto(['name' => 'Bob'], TestPipe::class);
+})->throws(InvalidArgumentException::class, 'The DTO class must extend Spatie\LaravelData\Data.');
+
 final class TestClassWithDataBuilder
 {
 
