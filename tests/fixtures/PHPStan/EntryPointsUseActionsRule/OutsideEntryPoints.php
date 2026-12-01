@@ -10,6 +10,8 @@ use Pekral\Arch\Tests\Fixtures\PHPStan\EntryPointsUseActionsRule\FeedService;
 final class OutsideEntryPoints
 {
 
+    private FeedModelManager $held;
+
     public function __construct(private readonly FeedService $feeds)
     {
     }
@@ -18,6 +20,11 @@ final class OutsideEntryPoints
     {
         $this->feeds->create();
         $managers->store();
+        $this->feeds::make();
+        $this->feeds->create(...);
+        FeedService::make(...);
+        $callables = [[$this->feeds, 'create'], [FeedService::class, 'make']];
+        $closure = static fn (FeedService $feeds): bool => $feeds->find() > 0;
     }
 
 }

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Pekral\Arch\PHPStan\Support\ArchitectureLayerMatcher;
+use Pekral\Arch\PHPStan\Support\CallReceiverResolver;
 use PhpParser\Node;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\FuncCall;
@@ -159,10 +160,9 @@ final readonly class NoDispatchInServicesRule implements Rule
             return null;
         }
 
-        $receiverType = $this->resolveGlobalFacadeAlias(
-            $node->class instanceof Name
-                ? $scope->resolveTypeByName($node->class)
-                : $scope->getType($node->class)->getObjectTypeOrClassStringObjectType(),
+        $receiverType = CallReceiverResolver::resolveGlobalFacadeAlias(
+            CallReceiverResolver::staticCallReceiver($node->class, $scope),
+            self::GLOBAL_FACADE_ALIASES,
         );
 
         return $this->describeKnownDispatcherCall($receiverType, $node->name)
@@ -219,24 +219,6 @@ final readonly class NoDispatchInServicesRule implements Rule
         }
 
         return null;
-    }
-
-    private function resolveGlobalFacadeAlias(Type $receiverType): Type
-    {
-        $classNames = $receiverType->getObjectClassNames();
-
-        $isUserDefinedClass = array_any(
-            $receiverType->getObjectClassReflections(),
-            static fn (ClassReflection $receiver): bool => !$receiver->isBuiltin(),
-        );
-
-        if ($isUserDefinedClass || count($classNames) !== 1) {
-            return $receiverType;
-        }
-
-        $facade = self::GLOBAL_FACADE_ALIASES[strtolower($classNames[0])] ?? null;
-
-        return $facade === null ? $receiverType : new ObjectType($facade);
     }
 
     private function isDispatchableClass(ClassReflection $classReflection): bool
