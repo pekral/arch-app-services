@@ -4,9 +4,11 @@ declare(strict_types = 1);
 
 namespace Pekral\Arch\PHPStan\Rules;
 
+use Illuminate\Broadcasting\AnonymousEvent;
 use Illuminate\Bus\PendingBatch;
 use Illuminate\Contracts\Bus\Dispatcher as BusDispatcher;
 use Illuminate\Contracts\Events\Dispatcher as EventDispatcher;
+use Illuminate\Contracts\Queue\Queue as QueueContract;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable as JobDispatchable;
 use Illuminate\Foundation\Bus\DispatchesJobs;
@@ -47,25 +49,31 @@ final readonly class NoDispatchInServicesRule implements Rule
 
     private const array BUS_METHODS = ['dispatch', 'dispatchsync', 'dispatchnow', 'dispatchafterresponse', 'dispatchtoqueue', 'bulk'];
 
-    private const array EVENT_METHODS = ['dispatch', 'until'];
+    private const array EVENT_METHODS = ['dispatch', 'until', 'flush'];
 
     private const array QUEUE_METHODS = ['push', 'pushon', 'pushraw', 'later', 'lateron', 'bulk'];
 
-    private const array BROADCAST_METHODS = ['event', 'queue'];
+    private const array BROADCAST_METHODS = ['broadcast', 'event', 'queue'];
 
-    private const array PENDING_METHODS = ['dispatch', 'dispatchif', 'dispatchunless', 'dispatchafterresponse'];
+    private const array PENDING_CHAIN_METHODS = ['dispatch', 'dispatchif', 'dispatchunless'];
+
+    private const array PENDING_BATCH_METHODS = ['dispatch', 'dispatchif', 'dispatchunless', 'dispatchafterresponse'];
+
+    private const array ANONYMOUS_BROADCAST_METHODS = ['send', 'sendnow'];
 
     private const array DISPATCHES_JOBS_METHODS = ['dispatch', 'dispatchsync'];
 
     private const array DISPATCHING_METHODS_BY_TYPE = [
+        AnonymousEvent::class => self::ANONYMOUS_BROADCAST_METHODS,
         Broadcast::class => self::BROADCAST_METHODS,
         Bus::class => self::BUS_METHODS,
         BusDispatcher::class => self::BUS_METHODS,
         Event::class => self::EVENT_METHODS,
         EventDispatcher::class => self::EVENT_METHODS,
-        PendingBatch::class => self::PENDING_METHODS,
-        PendingChain::class => self::PENDING_METHODS,
+        PendingBatch::class => self::PENDING_BATCH_METHODS,
+        PendingChain::class => self::PENDING_CHAIN_METHODS,
         Queue::class => self::QUEUE_METHODS,
+        QueueContract::class => self::QUEUE_METHODS,
     ];
 
     private const array GLOBAL_FACADE_ALIASES = [

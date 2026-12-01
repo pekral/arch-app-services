@@ -6,6 +6,7 @@ namespace Pekral\Arch\Tests\Fixtures\PHPStan\NoDispatchInServicesRule;
 
 use Illuminate\Contracts\Bus\Dispatcher as BusDispatcher;
 use Illuminate\Contracts\Events\Dispatcher as EventDispatcher;
+use Illuminate\Contracts\Queue\Queue as QueueContract;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Support\Facades\Broadcast;
@@ -37,7 +38,7 @@ final readonly class OrchestratingAction implements ArchAction
 
     use DispatchesJobs;
 
-    public function __construct(private BusDispatcher $bus, private EventDispatcher $events)
+    public function __construct(private BusDispatcher $bus, private EventDispatcher $events, private QueueContract $queue)
     {
     }
 
@@ -51,6 +52,13 @@ final readonly class OrchestratingAction implements ArchAction
         Bus::batch([$job])->dispatch();
         Bus::bulk([$job]);
         Queue::later(60, $job);
+        Queue::connection('imports')->push($job);
+        $this->queue->push($job);
+        $this->events->flush('feed.created');
+        Event::flush('feed.created');
+        Broadcast::broadcast([], 'feed.created');
+        Broadcast::on('feeds')->send();
+        Broadcast::private('feeds')->sendNow();
         Broadcast::event($event);
         \Bus::dispatch($job);
         \Event::dispatch($event);
