@@ -25,10 +25,14 @@ use PHPStan\Reflection\ClassReflection;
 final class ArchitectureLayerMatcher
 {
 
-    private const array LAYER_TYPES = [
-        ArchAction::class,
+    private const array SERVICE_TYPES = [
         BaseModelService::class,
         ArchService::class,
+    ];
+
+    private const array LAYER_TYPES = [
+        ArchAction::class,
+        ...self::SERVICE_TYPES,
         Repository::class,
         ArchRepository::class,
         ModelManager::class,
@@ -41,9 +45,22 @@ final class ArchitectureLayerMatcher
             return false;
         }
 
+        return self::isOfAnyType($classReflection, self::LAYER_TYPES);
+    }
+
+    public static function isService(ClassReflection $classReflection): bool
+    {
+        return $classReflection->isClass() && self::isOfAnyType($classReflection, self::SERVICE_TYPES);
+    }
+
+    /**
+     * @param list<class-string> $types
+     */
+    private static function isOfAnyType(ClassReflection $classReflection, array $types): bool
+    {
         return array_any(
-            self::LAYER_TYPES,
-            static fn (string $layerType): bool => $classReflection->is($layerType),
+            $types,
+            static fn (string $type): bool => $classReflection->is($type),
         );
     }
 
