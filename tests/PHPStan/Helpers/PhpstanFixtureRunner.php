@@ -24,11 +24,12 @@ final class PhpstanFixtureRunner
     private const string DEFAULT_ARGUMENTS_CONFIG = 'phpstan.test.default-arguments.neon';
 
     /**
+     * @param array<int, string> $additionalFiles Files outside the fixture directory that are analysed together with it.
      * @return array<string, array<string>>
      */
-    public static function run(string $fixtureDir, string $config = self::CONFIG): array
+    public static function run(string $fixtureDir, string $config = self::CONFIG, array $additionalFiles = []): array
     {
-        return self::extractErrors(self::analyse($fixtureDir, $config));
+        return self::extractErrors(self::analyse($fixtureDir, $config, $additionalFiles));
     }
 
     /**
@@ -52,9 +53,10 @@ final class PhpstanFixtureRunner
     }
 
     /**
+     * @param array<int, string> $additionalFiles
      * @return DecodedOutput
      */
-    private static function analyse(string $fixtureDir, string $config): array
+    private static function analyse(string $fixtureDir, string $config, array $additionalFiles = []): array
     {
         $projectRoot = realpath(__DIR__ . '/../../../');
         $resolvedDir = realpath($fixtureDir);
@@ -63,7 +65,7 @@ final class PhpstanFixtureRunner
             return [];
         }
 
-        $fixtures = self::getFixturePaths($resolvedDir);
+        $fixtures = [...self::getFixturePaths($resolvedDir), ...$additionalFiles];
 
         return self::decodeOutput(self::runPhpstan($projectRoot, $config, $fixtures));
     }

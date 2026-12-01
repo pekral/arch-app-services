@@ -4,6 +4,8 @@ All notable changes to `arch-app-services` will be documented in this file.
 
 ## [Unreleased]
 
+- ✨ **Added**: `DataBuilderReturnDtoRule` (`arch.dataBuilderReturnDto`) reports a public method of a Data Builder (a class implementing `ArchDataBuilder`) that returns an array; a method that returns a `Spatie\LaravelData\Data` DTO, and a class without the marker, are not reported. The `build()` method that the `DataBuilder` trait supplies is not reported (#176)
+- ✨ **Added**: `DataBuilder::buildDto(mixed $data, string $dtoClass, array $pipelines = []): Data` runs the pipes like `build()` and returns the result as a DTO; `build()` is unchanged and the pipes keep working on arrays (#176)
 - ✨ **Added**: `NoDataBuildersInArchitectureLayersRule` (`arch.noDataBuilderInLayer`) reports a Model Manager, Service or Repository (base class or `ArchModelManager` / `ArchService` / `ArchRepository` marker) that injects, receives or instantiates an `ArchDataBuilder` class, in the class itself or in a method of a trait it uses (checked by the companion `NoDataBuildersInTraitMethodsRule`, which must be registered together with it), or uses the `DataBuilder` trait; Actions are not reported and a class is a Data Builder only when it implements `ArchDataBuilder` (#179)
 - ✨ **Added**: empty marker interfaces `ArchDataBuilder`, `ArchDataValidator`, `ArchModelManager`, `ArchRepository`, `ArchResult` and `ArchService`, in the style of `ArchAction`; the architecture-layer rules recognise a class marked with `ArchService`, `ArchRepository` or `ArchModelManager`, and the Data Validator rules recognise a class marked with `ArchDataValidator` whatever its name (#173)
 

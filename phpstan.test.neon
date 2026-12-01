@@ -50,6 +50,10 @@ services:
         tags:
             - phpstan.rules.rule
     -
+        class: Pekral\Arch\PHPStan\Rules\DataBuilderReturnDtoRule
+        tags:
+            - phpstan.rules.rule
+    -
         class: Pekral\Arch\PHPStan\Rules\OnlyRepositoriesCanQueryDataRule
         tags:
             - phpstan.rules.rule

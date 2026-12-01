@@ -4,7 +4,7 @@ This project includes custom PHPStan rules to enforce architectural patterns and
 
 ## Rule summary
 
-The package ships **27 rules** in the `Pekral\Arch\PHPStan\Rules` namespace. Register the rules you want in your PHPStan configuration; installation alone does not enable them. See [Configuration](#configuration).
+The package ships **28 rules** in the `Pekral\Arch\PHPStan\Rules` namespace. Register the rules you want in your PHPStan configuration; installation alone does not enable them. See [Configuration](#configuration).
 
 Each example below is a shortened fragment that the rule **reports**, in the context described by its TL;DR. Rule names link to their implementation.
 
@@ -175,6 +175,16 @@ $query->whereRaw("price > {$column}");
 
 ```php
 public function __construct(private UserPayloadBuilder $payloadBuilder) {}
+```
+
+#### [DataBuilderReturnDtoRule](../phpstan/Rules/DataBuilderReturnDtoRule.php)
+
+**TL;DR:** A public method of a Data Builder (a class implementing `ArchDataBuilder`) returns a DTO extending `Spatie\LaravelData\Data`, never an array. The `build()` method of the `DataBuilder` trait is not reported; use its typed variant `buildDto()`.
+
+**Example reported:** In a Data Builder.
+
+```php
+public function build(array $data): array
 ```
 
 ### Dependencies and state
@@ -1422,6 +1432,51 @@ final readonly class CreateUser implements ArchAction
 
 **Legitimate exception:** use PHPStan's standard `ignoreErrors` on the identifier, scoped to the file.
 
+### 22. DataBuilderReturnDtoRule
+
+**Purpose:** Makes the public result of a Data Builder a DTO instead of an array.
+
+**Rationale:** An array carries its shape only in keys the consumer must know, and any step after the builder can change it. A DTO makes the shape part of the type. The rule mirrors `ActionReturnDtoRule`, which asks the same of an Action.
+
+**Layer:** a Data Builder is a class that implements `Pekral\Arch\DataBuilder\ArchDataBuilder`. The rule never looks at a class name, so a class without the interface is not a Data Builder.
+
+**Error identifier:** `arch.dataBuilderReturnDto`
+
+**Behavior:** a public method of a Data Builder is reported when its return type is an array, whether declared natively or in PHPDoc (`array<string, mixed>`, `list<string>`, `?array`). A method that returns a DTO or a scalar is not reported. Protected and private methods are not reported.
+
+The `build()` method that the `Pekral\Arch\DataBuilder\DataBuilder` trait supplies returns an array by design and is not reported. A public array method that the class declares itself, or that another trait supplies, is reported.
+
+**Example violation:**
+
+```php
+final readonly class UserPayloadBuilder implements ArchDataBuilder
+{
+    public function build(array $data): array // ❌
+    {
+        return $data;
+    }
+}
+```
+
+**Correct approach:** return a DTO. A Data Builder that uses the `DataBuilder` trait calls `buildDto()`; the pipes keep working on arrays.
+
+```php
+final class UserPayloadBuilder implements ArchDataBuilder
+{
+    use DataBuilder;
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function create(array $data): CreateUserDTO // ✅
+    {
+        return $this->buildDto($data, CreateUserDTO::class, [LowercaseEmailPipe::class]);
+    }
+}
+```
+
+**Legitimate exception:** use PHPStan's standard `ignoreErrors` on the identifier, scoped to the file.
+
 ## Configuration
 
 The rules are configured in `phpstan.neon`:
@@ -1506,6 +1561,10 @@ services:
             - phpstan.rules.rule
     -
         class: Pekral\Arch\PHPStan\Rules\NoDataBuildersInTraitMethodsRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Pekral\Arch\PHPStan\Rules\DataBuilderReturnDtoRule
         tags:
             - phpstan.rules.rule
 ```
