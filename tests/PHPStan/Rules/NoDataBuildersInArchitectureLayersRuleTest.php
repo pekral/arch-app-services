@@ -12,8 +12,6 @@ const NO_DATA_BUILDERS_NAMESPACE = 'Pekral\Arch\Tests\Fixtures\PHPStan\NoDataBui
 const NO_DATA_BUILDERS_ADVICE = ' Build the payload in the Action and pass the ready data to the Model Manager, Service or Repository.';
 
 /**
- * Every message of the rule per fixture file, from a single PHPStan run shared by the tests of this file.
- *
  * @return array<string, array<string>>
  */
 function noDataBuilderFindings(): array

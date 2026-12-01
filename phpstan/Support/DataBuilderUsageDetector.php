@@ -86,8 +86,6 @@ final class DataBuilderUsageDetector
     }
 
     /**
-     * The parameter and `new` errors of one trait method, judged in the context of the class that uses the trait.
-     *
      * @return list<\PHPStan\Rules\IdentifierRuleError>
      */
     public static function traitMethodErrors(ClassMethod $method, Scope $scope): array
