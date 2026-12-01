@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 use PhpParser\Node;
 use PhpParser\Node\ArrayItem;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
@@ -22,6 +23,8 @@ use PhpParser\Node\Param;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Property;
 use PHPStan\Analyser\Scope;
+use PHPStan\Node\MethodCallableNode;
+use PHPStan\Node\StaticMethodCallableNode;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Rules\IdentifierRuleError;
@@ -43,6 +46,10 @@ final readonly class EntryPointViolations
     private const array DEFAULT_ENTRY_POINT_NAMESPACES = ['App\Http\Controllers\\'];
 
     private const string ROUTE_CLOSURE = 'route closure';
+
+    private const string ROUTE_ACTION = 'route action';
+
+    private const array ROUTE_ACTION_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'options', 'any', 'match'];
 
     private const array ROUTE_REGISTRAR_TYPES = [Route::class, Router::class, RouteRegistrar::class, Artisan::class, Kernel::class];
 
@@ -80,24 +87,40 @@ final readonly class EntryPointViolations
                 $node->getStartLine(),
             ),
             $node instanceof Array_ => $this->arrayCallableErrors($node, $scope, $entryPoint),
-            default => [],
+            default => $this->callableNodeErrors($node, $scope, $entryPoint),
         };
     }
 
     /**
      * @return list<\PHPStan\Rules\IdentifierRuleError>
      */
-    public function forCall(Type $receiverType, Node $methodName, Node $node, Scope $scope): array
+    private function callableNodeErrors(Node $node, Scope $scope, string $entryPoint): array
     {
-        $entryPoint = $this->findEntryPoint($node, $scope);
-
-        return $entryPoint === null ? [] : $this->callErrors($receiverType, $this->methodName($methodName), $entryPoint, $node->getStartLine());
+        return match (true) {
+            $node::class === MethodCallableNode::class => $this->callErrors(
+                $scope->getType($node->getVar()),
+                $this->methodName($node->getName()),
+                $entryPoint,
+                $node->getStartLine(),
+            ),
+            $node::class === StaticMethodCallableNode::class => $this->callErrors(
+                CallReceiverResolver::staticCallReceiver($node->getClass(), $scope),
+                $this->methodName($node->getName()),
+                $entryPoint,
+                $node->getStartLine(),
+            ),
+            default => [],
+        };
     }
 
     private function findEntryPoint(Node $node, Scope $scope): ?string
     {
         if ($this->isInRouteClosure($node, $scope)) {
             return self::ROUTE_CLOSURE;
+        }
+
+        if ($node instanceof Array_ && $this->isRouteActionArgument($scope)) {
+            return self::ROUTE_ACTION;
         }
 
         $classReflection = $scope->getClassReflection();
@@ -113,9 +136,24 @@ final readonly class EntryPointViolations
 
         return array_any(
             $scope->getFunctionCallStackWithParameters(),
-            static fn (array $call): bool => $call[0] instanceof MethodReflection
-                && array_any(self::ROUTE_REGISTRAR_TYPES, static fn (string $type): bool => $call[0]->getDeclaringClass()->is($type)),
+            fn (array $call): bool => $call[0] instanceof MethodReflection && $this->isRouteRegistrarMethod($call[0]),
         );
+    }
+
+    private function isRouteActionArgument(Scope $scope): bool
+    {
+        $callStack = $scope->getFunctionCallStackWithParameters();
+        $innermostCall = $callStack[array_key_last($callStack)] ?? null;
+
+        return $innermostCall !== null
+            && $innermostCall[0] instanceof MethodReflection
+            && in_array(strtolower($innermostCall[0]->getName()), self::ROUTE_ACTION_METHODS, strict: true)
+            && $this->isRouteRegistrarMethod($innermostCall[0]);
+    }
+
+    private function isRouteRegistrarMethod(MethodReflection $method): bool
+    {
+        return array_any(self::ROUTE_REGISTRAR_TYPES, static fn (string $type): bool => $method->getDeclaringClass()->is($type));
     }
 
     private function isEntryPointClass(ClassReflection $classReflection): bool
@@ -191,9 +229,18 @@ final readonly class EntryPointViolations
      */
     private function arrayCallableErrors(Array_ $node, Scope $scope, string $entryPoint): array
     {
-        [$receiver, $method] = [...$node->items, null, null];
+        if (count($node->items) !== 2) {
+            return [];
+        }
 
-        if (!$receiver instanceof ArrayItem || !$method instanceof ArrayItem || !$method->value instanceof String_) {
+        [$receiver, $method] = $node->items;
+
+        if (!$receiver instanceof ArrayItem
+            || !$method instanceof ArrayItem
+            || $receiver->key instanceof Expr
+            || $method->key instanceof Expr
+            || !$method->value instanceof String_
+        ) {
             return [];
         }
 

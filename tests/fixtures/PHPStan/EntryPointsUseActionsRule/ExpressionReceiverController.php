@@ -14,6 +14,7 @@ final class ExpressionReceiverController extends Controller
         $this->service()::make();
         $this->service()->find();
         app(FeedService::class)->create();
+        resolve(FeedService::class)->find();
     }
 
     private function service(): FeedService

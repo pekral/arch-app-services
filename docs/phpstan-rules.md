@@ -4,7 +4,7 @@ This project includes custom PHPStan rules to enforce architectural patterns and
 
 ## Rule summary
 
-The package ships **32 rules** in the `Pekral\Arch\PHPStan\Rules` namespace. Register the rules you want in your PHPStan configuration; installation alone does not enable them. See [Configuration](#configuration).
+The package ships **30 rules** in the `Pekral\Arch\PHPStan\Rules` namespace. Register the rules you want in your PHPStan configuration; installation alone does not enable them. See [Configuration](#configuration).
 
 Each example below is a shortened fragment that the rule **reports**, in the context described by its TL;DR. Rule names link to their implementation.
 
@@ -147,7 +147,7 @@ dispatch(new RefreshRssFeed($feed->uid));
 
 #### [EntryPointsUseActionsRule](../phpstan/Rules/EntryPointsUseActionsRule.php)
 
-**TL;DR:** A controller, a console command, a route or Artisan command closure or a class in a configured namespace must not depend on a Service or a Model Manager; it calls an Action. A Repository read is allowed. Error identifier: `arch.entryPointUsesAction`. Implemented by `EntryPointsUseActionsRule`, `EntryPointMethodCallablesRule` and `EntryPointStaticCallablesRule`.
+**TL;DR:** A controller, a console command, a route or Artisan command closure or a class in a configured namespace must not depend on a Service or a Model Manager; it calls an Action. A Repository read is allowed. Error identifier: `arch.entryPointUsesAction`.
 
 **Example reported:** In a controller.
 
@@ -1586,7 +1586,8 @@ parameters:
 - a class in the namespace `App\Http\Controllers\`, without any configuration (a Laravel 12 or 13 controller extends no base class);
 - a class that extends `Illuminate\Console\Command` (a console command);
 - a class in a namespace listed in the optional `entryPointNamespaces` argument, in addition to `App\Http\Controllers\` (jobs, listeners, Livewire components are entry points only this way);
-- a closure or an arrow function passed to a method declared by `Illuminate\Routing\Router`, `Illuminate\Routing\RouteRegistrar`, the `Illuminate\Support\Facades\Route` and `Illuminate\Support\Facades\Artisan` facades or `Illuminate\Foundation\Console\Kernel`: `Route::get('/feeds', function (...) {...})`, `Route::middleware('auth')->group(function () {...})`, `Artisan::command('feeds:import', function (...) {...})`. A parameter of such a closure and every call inside it, also in a nested closure, is checked. The error says `route closure`.
+- a closure or an arrow function passed to a method declared by `Illuminate\Routing\Router`, `Illuminate\Routing\RouteRegistrar`, the `Illuminate\Support\Facades\Route` and `Illuminate\Support\Facades\Artisan` facades or `Illuminate\Foundation\Console\Kernel`: `Route::get('/feeds', function (...) {...})`, `Route::middleware('auth')->group(function () {...})`, `Artisan::command('feeds:import', function (...) {...})`. A parameter of such a closure and every call inside it, also in a nested closure, is checked. The error says `route closure`. This includes the `Route::bind()` binder closure, which runs on a request. The scheduler is not an entry point: a closure passed to `Schedule::call()` is not checked;
+- an array passed as the action of `get`, `post`, `put`, `patch`, `delete`, `options`, `any` or `match` of the same registrars, such as `Route::get('/feeds', [FeedService::class, 'create'])` or `Route::middleware('auth')->post(...)`. The error says `route action`. `[FeedController::class, 'store']` is not reported, because a controller is not a Service or a Model Manager.
 
 A class that is an Action, a Service, a Repository or a Model Manager is never an entry point, even inside a listed namespace.
 
@@ -1599,11 +1600,9 @@ A class that is an Action, a Service, a Repository or a Model Manager is never a
 - a property typed as a Service or a Model Manager, declared (`private FeedService $feeds;`, also through `@var`) or promoted (reported as the constructor parameter);
 - a method call (`$this->feeds->create()`, `$managers->store()`, `$feeds?->find()`), a static call (`FeedService::make()`, `$this->feeds()::make()`) and a call with a dynamic method name (reported as `{dynamic}()`);
 - a first-class callable (`$feeds->create(...)`, `FeedService::make(...)`);
-- an array callable of two elements whose first element is typed as a Service or a Model Manager (also a class-string) and whose second element is a string (`[$feeds, 'create']`, `[FeedService::class, 'make']`).
+- an array callable: a list of exactly two elements without keys, whose first element is typed as a Service or a Model Manager (also a class-string) and whose second element is a string (`[$feeds, 'create']`, `[FeedService::class, 'make']`). An array with keys (`['type' => FeedService::class, 'label' => 'Feeds']`) or with a third element is not a callable and is not reported.
 
-**Exception:** a Repository is allowed in an entry point. A Repository is read-only, so a read-only controller action such as `show()` keeps one Repository read without an Action. A Service is reported even for a read, because a Service combines the Repository with the Model Manager; read through the Repository instead. A call through a type PHPStan cannot resolve (`mixed`) is not reported; with Larastan, `app(FeedService::class)->create()` resolves and is reported.
-
-**Three rule classes:** PHPStan delivers a first-class callable as its own node, so `EntryPointMethodCallablesRule` (`$feeds->create(...)`) and `EntryPointStaticCallablesRule` (`FeedService::make(...)`) report it. They share the implementation, the identifier and the `entryPointNamespaces` argument with `EntryPointsUseActionsRule`; register all three with the same argument.
+**Exception:** a Repository is allowed in an entry point. A Repository is read-only, so a read-only controller action such as `show()` keeps one Repository read without an Action. A Service is reported even for a read, because a Service combines the Repository with the Model Manager; read through the Repository instead. A call through a type PHPStan cannot resolve (`mixed`) is not reported; `app(FeedService::class)->create()` and `resolve(FeedService::class)->find()` resolve to the Service and are reported, with and without Larastan.
 
 **Facades and aliases:** a route closure is found through the method PHPStan resolves for the call. Import the facade (`use Illuminate\Support\Facades\Route;`) and it works with and without Larastan. The global aliases `\Route` and `\Artisan` need Larastan; without it PHPStan cannot resolve them and the closure is not checked.
 
@@ -1643,30 +1642,12 @@ final class FeedController extends Controller
 }
 ```
 
-**Configuration of `entryPointNamespaces` (optional, the same for all three classes):**
+**Configuration of `entryPointNamespaces` (optional):**
 
 ```neon
 services:
     -
         class: Pekral\Arch\PHPStan\Rules\EntryPointsUseActionsRule
-        arguments:
-            entryPointNamespaces:
-                - App\Jobs\
-                - App\Listeners\
-                - App\Livewire\
-        tags:
-            - phpstan.rules.rule
-    -
-        class: Pekral\Arch\PHPStan\Rules\EntryPointMethodCallablesRule
-        arguments:
-            entryPointNamespaces:
-                - App\Jobs\
-                - App\Listeners\
-                - App\Livewire\
-        tags:
-            - phpstan.rules.rule
-    -
-        class: Pekral\Arch\PHPStan\Rules\EntryPointStaticCallablesRule
         arguments:
             entryPointNamespaces:
                 - App\Jobs\
@@ -1782,14 +1763,6 @@ services:
             - phpstan.rules.rule
     -
         class: Pekral\Arch\PHPStan\Rules\EntryPointsUseActionsRule
-        tags:
-            - phpstan.rules.rule
-    -
-        class: Pekral\Arch\PHPStan\Rules\EntryPointMethodCallablesRule
-        tags:
-            - phpstan.rules.rule
-    -
-        class: Pekral\Arch\PHPStan\Rules\EntryPointStaticCallablesRule
         tags:
             - phpstan.rules.rule
 ```

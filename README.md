@@ -130,7 +130,7 @@ This Action takes its inputs as `__invoke()` arguments. The optional `ActionInvo
 
 The `#[InTransaction]` attribute requires the `TransactionAwareAction` trait and an explicit call to `executeWithTransactionAttribute()` inside the Action. The attribute alone does not wrap execution. See the [transaction example](examples/Actions/User/TransferUserDataAction.php).
 
-The package ships 32 PHPStan rules in the `Pekral\Arch\PHPStan\Rules` namespace. Installation alone does not enable them; register the rules you want in your PHPStan configuration. [All PHPStan rules: descriptions and reported examples](docs/phpstan-rules.md#rule-summary) helps you choose which rules to enable.
+The package ships 30 PHPStan rules in the `Pekral\Arch\PHPStan\Rules` namespace. Installation alone does not enable them; register the rules you want in your PHPStan configuration. [All PHPStan rules: descriptions and reported examples](docs/phpstan-rules.md#rule-summary) helps you choose which rules to enable.
 
 A Service combines reads and writes and does not orchestrate side effects. `NoDispatchInServicesRule` reports a job or event dispatch inside a Service: the helpers `dispatch()`, `dispatch_sync()`, `event()` and `broadcast()`; the dispatching methods of the `Bus`, `Event`, `Queue` and `Broadcast` facades (also through their global aliases), of an injected bus, event or queue dispatcher and of `Queue::connection()`; `send()` / `sendNow()` on an anonymous broadcast; `Bus::chain()->dispatch()` and `Bus::batch()->dispatch()`; `DispatchesJobs`; `Job::dispatch*()`; and `new PendingDispatch`. The exact method lists are in the [rule documentation](docs/phpstan-rules.md#23-nodispatchinservicesrule). The identifier is `arch.noDispatchInService`; move the dispatch into an Action. Silence a legitimate exception with PHPStan's `ignoreErrors` on that identifier:
 
@@ -148,33 +148,15 @@ Entry points are:
 
 - a controller (extends `Illuminate\Routing\Controller`) or any class in the namespace `App\Http\Controllers\`, without configuration;
 - a console command (extends `Illuminate\Console\Command`);
-- a closure or arrow function passed to `Route` (`Route::get(...)`, `Route::middleware(...)->group(...)`), to the `Router` or to `Artisan::command(...)`, with `use Illuminate\Support\Facades\Route;` (the global aliases `\Route` and `\Artisan` also need Larastan);
+- a closure or arrow function passed to `Route` (`Route::get(...)`, `Route::bind(...)`, `Route::middleware(...)->group(...)`), to the `Router` or to `Artisan::command(...)`, and a route action given as an array (`Route::get('/feeds', [FeedService::class, 'create'])`); a closure passed to `Schedule::call(...)` is not checked. Import the facade with `use Illuminate\Support\Facades\Route;` (the global aliases `\Route` and `\Artisan` also need Larastan);
 - every class in a namespace listed in `entryPointNamespaces`. Jobs, listeners and Livewire components are entry points only this way.
 
-An Action, a Service, a Repository and a Model Manager are never entry points, even inside a listed namespace. The identifier is `arch.entryPointUsesAction`. PHPStan delivers a first-class callable as a separate node, so the rule ships as three classes that share one implementation. Register all three with the same `entryPointNamespaces`:
+An Action, a Service, a Repository and a Model Manager are never entry points, even inside a listed namespace. The identifier is `arch.entryPointUsesAction`. Configure the extra namespaces with `entryPointNamespaces`:
 
 ```neon
 services:
     -
         class: Pekral\Arch\PHPStan\Rules\EntryPointsUseActionsRule
-        arguments:
-            entryPointNamespaces:
-                - App\Jobs\
-                - App\Listeners\
-                - App\Livewire\
-        tags:
-            - phpstan.rules.rule
-    -
-        class: Pekral\Arch\PHPStan\Rules\EntryPointMethodCallablesRule
-        arguments:
-            entryPointNamespaces:
-                - App\Jobs\
-                - App\Listeners\
-                - App\Livewire\
-        tags:
-            - phpstan.rules.rule
-    -
-        class: Pekral\Arch\PHPStan\Rules\EntryPointStaticCallablesRule
         arguments:
             entryPointNamespaces:
                 - App\Jobs\
