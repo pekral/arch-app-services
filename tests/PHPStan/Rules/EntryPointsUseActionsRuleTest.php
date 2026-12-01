@@ -7,6 +7,10 @@ use Pekral\Arch\Tests\PHPStan\Helpers\PhpstanFixtureRunner;
 
 const ENTRY_POINTS_FIXTURES = __DIR__ . '/../../../tests/fixtures/PHPStan/EntryPointsUseActionsRule';
 
+const ENTRY_POINTS_ALIAS_FIXTURES = __DIR__ . '/../../../tests/fixtures/PHPStan/EntryPointsUseActionsRuleAliases';
+
+const ENTRY_POINTS_ROUTE_CLOSURE = 'route closure';
+
 const ENTRY_POINTS_NAMESPACE = 'Pekral\Arch\Tests\Fixtures\PHPStan\EntryPointsUseActionsRule\\';
 
 const ENTRY_POINTS_ADVICE = 'Inject an Action and let it reach the Service or Model Manager. A Repository read is allowed.';
@@ -14,6 +18,11 @@ const ENTRY_POINTS_ADVICE = 'Inject an Action and let it reach the Service or Mo
 function entryPointService(string $class): string
 {
     return sprintf('the Service %s%s', ENTRY_POINTS_NAMESPACE, $class);
+}
+
+function entryPointPropertyHolding(string $entryPoint, string $layer, string $property): string
+{
+    return sprintf('Entry point %s must not hold %s in the property $%s. %s', $entryPoint, $layer, $property, ENTRY_POINTS_ADVICE);
 }
 
 function entryPointModelManager(): string
@@ -34,10 +43,10 @@ function entryPointCall(string $entryPoint, string $method, string $layer): stri
 /**
  * @return array<string>
  */
-function entryPointFindings(string $fixture): array
+function entryPointFindings(string $fixture, string $directory = ENTRY_POINTS_FIXTURES, string $config = 'phpstan.test.neon'): array
 {
     return array_values(array_filter(
-        PhpstanFixtureRunner::run(ENTRY_POINTS_FIXTURES)[$fixture] ?? [],
+        PhpstanFixtureRunner::run($directory, $config)[$fixture] ?? [],
         static fn (string $message): bool => str_ends_with($message, ENTRY_POINTS_ADVICE),
     ));
 }
@@ -83,20 +92,102 @@ test('EntryPointsUseActionsRule reports a class in a configured entry point name
     ]);
 });
 
-test('EntryPointsUseActionsRule ignores an Action in an entry point namespace and a class outside the entry points', function (): void {
-    $errors = PhpstanFixtureRunner::runIdentifiers(ENTRY_POINTS_FIXTURES);
+test('EntryPointsUseActionsRule reports a class in the default controller namespace, with or without configuration', function (): void {
+    $controller = 'App\\Http\\Controllers\\PlainController';
+    $expected = [
+        entryPointInjection($controller, entryPointService('FeedService'), 'feeds'),
+        entryPointCall($controller, 'create', entryPointService('FeedService')),
+    ];
 
-    expect($errors)->not->toHaveKey('ListenerAction.php')
-        ->and($errors)->not->toHaveKey('CreateFeedAction.php')
-        ->and($errors)->not->toHaveKey('OutsideEntryPoints.php');
+    expect(entryPointFindings('PlainController.php'))->toBe($expected)
+        ->and(array_values(array_filter(
+            PhpstanFixtureRunner::runWithDefaultArguments(ENTRY_POINTS_FIXTURES)['PlainController.php'] ?? [],
+            static fn (string $message): bool => str_ends_with($message, ENTRY_POINTS_ADVICE),
+        )))->toBe($expected);
 });
+
+test('EntryPointsUseActionsRule reports a static call on an expression receiver and a Service resolved through app()', function (): void {
+    $controller = ENTRY_POINTS_NAMESPACE . 'ExpressionReceiverController';
+
+    expect(entryPointFindings('ExpressionReceiverController.php'))->toBe([
+        entryPointCall($controller, 'make', entryPointService('FeedService')),
+        entryPointCall($controller, 'find', entryPointService('FeedService')),
+        entryPointCall($controller, 'create', entryPointService('FeedService')),
+    ]);
+});
+
+test('EntryPointsUseActionsRule reports first-class callables and array callables of a Service', function (): void {
+    $controller = ENTRY_POINTS_NAMESPACE . 'CallableFormsController';
+
+    expect(entryPointFindings('CallableFormsController.php'))->toBe([
+        entryPointCall($controller, 'create', entryPointService('FeedService')),
+        entryPointCall($controller, 'make', entryPointService('FeedService')),
+        entryPointCall($controller, 'create', entryPointService('FeedService')),
+        entryPointCall($controller, 'make', entryPointService('FeedService')),
+    ]);
+});
+
+test('EntryPointsUseActionsRule reports a property typed as a Service or a Model Manager', function (): void {
+    $controller = ENTRY_POINTS_NAMESPACE . 'PropertyHoldingController';
+
+    expect(entryPointFindings('PropertyHoldingController.php'))->toBe([
+        entryPointPropertyHolding($controller, entryPointService('FeedService'), 'feeds'),
+        entryPointPropertyHolding($controller, entryPointModelManager(), 'managers'),
+        entryPointPropertyHolding($controller, entryPointService('FeedModelService'), 'modelService'),
+        entryPointPropertyHolding($controller, entryPointService('FeedService'), 'shared'),
+    ]);
+});
+
+test('EntryPointsUseActionsRule reports closure and arrow function parameters typed as a Service or a Model Manager', function (): void {
+    $controller = ENTRY_POINTS_NAMESPACE . 'ClosureParametersController';
+
+    expect(entryPointFindings('ClosureParametersController.php'))->toBe([
+        entryPointInjection($controller, entryPointService('FeedService'), 'feeds'),
+        entryPointInjection($controller, entryPointModelManager(), 'managers'),
+    ]);
+});
+
+test(
+    'EntryPointsUseActionsRule reports a Service and a Model Manager inside route and Artisan command closures with and without Larastan',
+    function (string $config): void {
+        expect(entryPointFindings('RouteClosures.php', ENTRY_POINTS_FIXTURES, $config))->toEqualCanonicalizing([
+            entryPointInjection(ENTRY_POINTS_ROUTE_CLOSURE, entryPointService('FeedService'), 'feeds'),
+            entryPointCall(ENTRY_POINTS_ROUTE_CLOSURE, 'create', entryPointService('FeedService')),
+            entryPointInjection(ENTRY_POINTS_ROUTE_CLOSURE, entryPointModelManager(), 'managers'),
+            entryPointCall(ENTRY_POINTS_ROUTE_CLOSURE, 'store', entryPointModelManager()),
+            entryPointCall(ENTRY_POINTS_ROUTE_CLOSURE, 'make', entryPointService('FeedService')),
+            entryPointInjection(ENTRY_POINTS_ROUTE_CLOSURE, entryPointService('FeedService'), 'feeds'),
+            entryPointCall(ENTRY_POINTS_ROUTE_CLOSURE, 'find', entryPointService('FeedService')),
+        ]);
+    },
+)->with([
+    'with Larastan' => 'phpstan.test.neon',
+    'without Larastan' => 'phpstan.test.no-larastan.neon',
+]);
+
+test('EntryPointsUseActionsRule reports the global Route and Artisan aliases in closures with Larastan', function (): void {
+    $service = 'the Service Pekral\Arch\Tests\Fixtures\PHPStan\EntryPointsUseActionsRuleAliases\AliasFeedService';
+
+    expect(entryPointFindings('AliasRouteClosures.php', ENTRY_POINTS_ALIAS_FIXTURES))->toEqualCanonicalizing([
+        entryPointInjection(ENTRY_POINTS_ROUTE_CLOSURE, $service, 'feeds'),
+        entryPointCall(ENTRY_POINTS_ROUTE_CLOSURE, 'create', $service),
+        entryPointInjection(ENTRY_POINTS_ROUTE_CLOSURE, $service, 'feeds'),
+        entryPointCall(ENTRY_POINTS_ROUTE_CLOSURE, 'create', $service),
+        entryPointInjection(ENTRY_POINTS_ROUTE_CLOSURE, $service, 'feeds'),
+        entryPointCall(ENTRY_POINTS_ROUTE_CLOSURE, 'create', $service),
+    ]);
+});
+
+test('EntryPointsUseActionsRule ignores an Action in an entry point namespace and a class outside the entry points', function (string $fixture): void {
+    expect(entryPointFindings($fixture))->toBe([]);
+})->with(['ListenerAction.php', 'CreateFeedAction.php', 'OutsideEntryPoints.php']);
 
 test('EntryPointsUseActionsRule reports every violation with its ignore identifier', function (): void {
     $identifiers = PhpstanFixtureRunner::runIdentifiers(ENTRY_POINTS_FIXTURES);
 
     expect(array_count_values($identifiers['StoreFeedController.php'] ?? [])[EntryPointsUseActionsRule::IDENTIFIER] ?? 0)->toBe(8)
         ->and(array_count_values($identifiers['ImportFeedsCommand.php'] ?? [])[EntryPointsUseActionsRule::IDENTIFIER] ?? 0)->toBe(4)
-        ->and($identifiers)->not->toHaveKey('ShowFeedController.php');
+        ->and(array_count_values($identifiers['ShowFeedController.php'] ?? [])[EntryPointsUseActionsRule::IDENTIFIER] ?? 0)->toBe(0);
 });
 
 test('EntryPointsUseActionsRule treats only controllers and console commands as entry points without configured namespaces', function (): void {

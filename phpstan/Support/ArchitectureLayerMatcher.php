@@ -17,8 +17,7 @@ use PHPStan\Reflection\ClassReflection;
  * Decides whether a class belongs to one of the package architecture layers: an Action (implements
  * ArchAction), a Service (extends BaseModelService or implements ArchService), a Repository (implements
  * Repository or ArchRepository) or a Model Manager (implements ModelManager or ArchModelManager). The
- * decision uses type relationships, never class-name suffixes. The `is*Type()` methods also accept an
- * interface or an abstract class, so a rule can classify the declared type of a parameter or a receiver.
+ * decision uses type relationships, never class-name suffixes.
  *
  * Shared by every rule that guards the state and construction of architecture-layer objects, so all
  * of them recognise the same layers.

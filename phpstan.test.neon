@@ -129,3 +129,17 @@ services:
                 - Pekral\Arch\Tests\Fixtures\PHPStan\EntryPointsUseActionsRule\Listeners\
         tags:
             - phpstan.rules.rule
+    -
+        class: Pekral\Arch\PHPStan\Rules\EntryPointMethodCallablesRule
+        arguments:
+            entryPointNamespaces:
+                - Pekral\Arch\Tests\Fixtures\PHPStan\EntryPointsUseActionsRule\Listeners\
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Pekral\Arch\PHPStan\Rules\EntryPointStaticCallablesRule
+        arguments:
+            entryPointNamespaces:
+                - Pekral\Arch\Tests\Fixtures\PHPStan\EntryPointsUseActionsRule\Listeners\
+        tags:
+            - phpstan.rules.rule
