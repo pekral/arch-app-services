@@ -118,6 +118,10 @@
       "echo \"📊 Running code coverage analysis...\"",
       "@test:coverage"
     ],
+    "coverage:install": [
+      "echo \"⚙️ Building the pinned TurboCov extension into build/turbocov...\"",
+      "bash scripts/install-turbocov"
+    ],
     "dynamodb:start": [
       "echo \"🗄️ Ensuring DynamoDB is running...\"",
       "bash scripts/check-dynamodb.sh"
@@ -167,9 +171,9 @@
       "composer audit --format=summary"
     ],
     "test:coverage": [
-      "echo \"📊 Running coverage tests with 100% minimum...\"",
+      "echo \"📊 Running coverage tests with TurboCov and 100% minimum...\"",
       "@dynamodb:start",
-      "php -dzend.assertions=1 -dpcov.enabled=1 -dpcov.directory=. -dxdebug.mode=off vendor/bin/pest --parallel --passthru-php=\"'-dzend.assertions=1' '-dpcov.enabled=1' '-dpcov.directory=.' '-dxdebug.mode=off'\" --coverage --min=100 --coverage-filter=src --coverage-clover=build/coverage/clover.xml --coverage-html=build/coverage/html"
+      "php scripts/run-with-turbocov.php vendor/bin/pest --parallel --coverage --min=100 --coverage-filter=src --coverage-clover=build/coverage/clover.xml --coverage-html=build/coverage/html"
     ]
   }
 }

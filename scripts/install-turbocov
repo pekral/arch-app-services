@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Builds the pinned TurboCov release from its official source archive into build/turbocov/.
+# It never touches the global PHP installation or any php.ini.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+php_bin="${PHP_BIN:-$(command -v php || true)}"
+phpize_bin="${PHPIZE_BIN:-$(command -v phpize || true)}"
+php_config_bin="${PHP_CONFIG_BIN:-$(command -v php-config || true)}"
+
+if [[ -z "$php_bin" || ! -x "$phpize_bin" || ! -x "$php_config_bin" ]]; then
+    echo 'TurboCov needs php, phpize and php-config (PHP_BIN / PHPIZE_BIN / PHP_CONFIG_BIN can select them).' >&2
+    exit 1
+fi
+
+php_series="$("$php_bin" -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')"
+config_series="$("$php_config_bin" --version | cut -d. -f1,2)"
+
+if [[ "$php_series" != "$config_series" ]]; then
+    echo "php-config ($config_series) does not match php ($php_series)." >&2
+    exit 1
+fi
+
+manifest="$repo_root/scripts/turbocov.json"
+read_manifest() {
+    "$php_bin" -r '$m = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR); echo $m[$argv[2]];' "$manifest" "$1"
+}
+
+version="$(read_manifest version)"
+revision="$(read_manifest revision)"
+checksum="$(read_manifest archive_sha256)"
+
+if [[ ! "$revision" =~ ^[0-9a-f]{40}$ || ! "$checksum" =~ ^[0-9a-f]{64}$ ]]; then
+    echo 'scripts/turbocov.json must pin a full commit hash and a SHA-256 checksum.' >&2
+    exit 1
+fi
+
+build_dir="$repo_root/build/turbocov"
+mkdir -p "$build_dir"
+archive="$build_dir/$revision.tar.gz"
+
+if [[ ! -f "$archive" ]]; then
+    curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+        "https://codeload.github.com/shipmonk-rnd/turbocov/tar.gz/$revision" --output "$archive.download"
+    mv "$archive.download" "$archive"
+fi
+
+actual_checksum="$("$php_bin" -r 'echo hash_file("sha256", $argv[1]);' "$archive")"
+
+if [[ "$actual_checksum" != "$checksum" ]]; then
+    rm -f "$archive"
+    echo 'TurboCov source archive checksum does not match scripts/turbocov.json.' >&2
+    exit 1
+fi
+
+source_dir="$build_dir/source-$revision"
+rm -rf "$source_dir"
+mkdir -p "$source_dir"
+tar -xzf "$archive" --strip-components=1 -C "$source_dir"
+
+(
+    cd "$source_dir"
+    "$phpize_bin"
+    ./configure --enable-turbocov --enable-turbocov-impersonate-pcov --with-php-config="$php_config_bin"
+    make -j"$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
+)
+
+module="$source_dir/modules/turbocov.so"
+# `php -n` loads no ini file, so no PCOV or Xdebug can be present beside the module.
+"$php_bin" -n -d "extension=$module" -r '
+    if (!function_exists("pcov\\get_status") || phpversion("pcov") !== $argv[1] || pcov\get_status()["disabled_reason"] !== null) {
+        fwrite(STDERR, "The compiled TurboCov extension cannot collect coverage.\n");
+        exit(1);
+    }
+' "$version"
+
+cp "$module" "$build_dir/turbocov.so.new"
+mv "$build_dir/turbocov.so.new" "$build_dir/turbocov.so"
+echo "Installed TurboCov $version (PCOV compatibility mode) into $build_dir/turbocov.so"

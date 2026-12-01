@@ -188,10 +188,13 @@ More working patterns are in [`examples/`](examples).
 
 ## Testing
 
-Repository development uses PHP 8.5, matching CI. The test suite uses SQLite and DynamoDB Local; `composer test:coverage` starts the local Docker Compose service through the bundled script. Coverage requires PCOV.
+Repository development uses PHP 8.5, matching CI. The test suite uses SQLite and DynamoDB Local; `composer test:coverage` starts the local Docker Compose service through the bundled script.
+
+Coverage is measured by [TurboCov](https://github.com/shipmonk-rnd/turbocov) in its PCOV compatibility mode, pinned in `scripts/turbocov.json`. `composer coverage:install` builds the pinned release from its official source archive (SHA-256 verified) into `build/turbocov/`; it needs `phpize` and `php-config` of the PHP that runs the tests and it changes no global PHP or `php.ini` setting. `scripts/run-with-turbocov.php` starts the test run with a private ini that loads TurboCov and removes PCOV and Xdebug. The run stops before the tests when TurboCov is missing, is not the loaded engine or reports no coverage for a probe file. `TURBOCOV_EXTENSION` points to an already installed `turbocov.so` built in PCOV compatibility mode.
 
 ```bash
 composer install
+composer coverage:install
 composer test:coverage
 ```
 
