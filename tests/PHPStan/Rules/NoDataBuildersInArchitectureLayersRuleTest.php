@@ -31,6 +31,14 @@ function noDataBuilderFindings(): array
     return $findings;
 }
 
+/**
+ * @return array<string>
+ */
+function noDataBuilderTraitFindings(string $trait, string $usingClass): array
+{
+    return noDataBuilderFindings()[sprintf('%s.php (in context of class %s%s)', $trait, NO_DATA_BUILDERS_NAMESPACE, $usingClass)] ?? [];
+}
+
 function noDataBuilderParameterMessage(string $class, string $method): string
 {
     return sprintf(
@@ -92,6 +100,36 @@ test('NoDataBuildersInArchitectureLayersRule reports the DataBuilder trait in a 
     ]);
 });
 
+test('NoDataBuildersInArchitectureLayersRule reports a method parameter typed as a Data Builder in a trait the target class uses', function (): void {
+    expect(noDataBuilderTraitFindings('TraitBuilderParameter', 'TraitParameterModelManager'))
+        ->toBe([noDataBuilderParameterMessage('TraitParameterModelManager', 'prepare')]);
+});
+
+test('NoDataBuildersInArchitectureLayersRule reports a constructor parameter typed as a Data Builder in a trait the target class uses', function (): void {
+    expect(noDataBuilderTraitFindings('TraitBuilderConstructor', 'TraitConstructorService'))
+        ->toBe([noDataBuilderParameterMessage('TraitConstructorService', '__construct')]);
+});
+
+test('NoDataBuildersInArchitectureLayersRule reports new of a Data Builder in a trait the target class uses', function (): void {
+    expect(noDataBuilderTraitFindings('TraitBuilderInstantiation', 'TraitInstantiationRepository'))->toBe([
+        sprintf(
+            '%1$sTraitInstantiationRepository instantiates a Data Builder with "new".%2$s',
+            NO_DATA_BUILDERS_NAMESPACE,
+            NO_DATA_BUILDERS_ADVICE,
+        ),
+    ]);
+});
+
+test('NoDataBuildersInArchitectureLayersRule reports a property typed as a Data Builder declared in a trait the target class uses', function (): void {
+    expect(noDataBuilderFindings()['TraitPropertyModelManager.php'] ?? [])->toBe([
+        sprintf(
+            'Property %sTraitPropertyModelManager::$payloadBuilder is typed as a Data Builder.%s',
+            NO_DATA_BUILDERS_NAMESPACE,
+            NO_DATA_BUILDERS_ADVICE,
+        ),
+    ]);
+});
+
 test('NoDataBuildersInArchitectureLayersRule reports under a dedicated identifier', function (): void {
     $identifiers = PhpstanFixtureRunner::runIdentifiers(NO_DATA_BUILDERS_FIXTURES);
 
@@ -101,11 +139,15 @@ test('NoDataBuildersInArchitectureLayersRule reports under a dedicated identifie
 test(
     'NoDataBuildersInArchitectureLayersRule does not report an Action, a lookalike class or a class without a Data Builder',
     function (string $fixture): void {
-        expect(noDataBuilderFindings())->not->toHaveKey($fixture);
+        expect(array_filter(array_keys(noDataBuilderFindings()), static fn (string $reported): bool => str_starts_with($reported, $fixture)))->toBe([]);
     },
 )->with([
     'Action injecting, instantiating and using a Data Builder' => 'BuildingAction.php',
+    'Action using a trait with a Data Builder' => 'TraitUsingAction.php',
     'class named like a Data Builder that does not implement ArchDataBuilder' => 'LookalikeBuilderModelManager.php',
+    'class outside the architecture layers using a trait with a Data Builder' => 'PlainClassUsingBuilderTrait.php',
     'Data Builder itself' => 'UserPayloadBuilder.php',
     'Model Manager without a Data Builder' => 'CleanModelManager.php',
+    'trait used only by a class outside the architecture layers' => 'PlainBuilderTrait.php',
+    'trait used only by an Action' => 'ActionOnlyBuilderTrait.php',
 ]);
