@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Pekral\Arch\PHPStan\Rules;
 
+use Pekral\Arch\PHPStan\Support\CallReceiverResolver;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
@@ -125,7 +126,7 @@ final class NoDirectDatabaseQueriesInActionsRule implements Rule
             return [];
         }
 
-        $callerType = $this->getCallerType($node, $scope);
+        $callerType = CallReceiverResolver::callerType($node, $scope);
 
         if (!$callerType instanceof Type || !$this->isEloquentModelOrBuilder($callerType)) {
             return [];
@@ -272,19 +273,6 @@ final class NoDirectDatabaseQueriesInActionsRule implements Rule
     private function isSafeBuilderMethod(string $methodName): bool
     {
         return in_array($methodName, self::SAFE_BUILDER_METHODS, strict: true);
-    }
-
-    private function getCallerType(Node $node, Scope $scope): ?Type
-    {
-        if ($node instanceof MethodCall) {
-            return $scope->getType($node->var);
-        }
-
-        if ($node instanceof StaticCall && $node->class instanceof Node\Name) {
-            return $scope->resolveTypeByName($node->class);
-        }
-
-        return null;
     }
 
     /**
