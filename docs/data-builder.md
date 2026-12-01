@@ -1,6 +1,6 @@
 # DataBuilder
 
-The `Pekral\Arch\DataBuilder\DataBuilder` trait provides a simple way to apply a sequence of transformations to any input data via the Laravel Pipeline. The result is always an array that is ready to be passed further (typically to a service or model manager).
+The `Pekral\Arch\DataBuilder\DataBuilder` trait provides a simple way to apply a sequence of transformations to any input data via the Laravel Pipeline. `build()` returns an array that is ready to be passed further (typically to a service or model manager). `buildDto()` returns the same result as a DTO.
 
 ## Feature overview
 
@@ -123,6 +123,23 @@ array<string, mixed> build(mixed $data, array $pipelines = [])
 - **$pipelines** – list of pipe class names (`class-string`). When string keys are used the original order is respected.
 
 The return value is always an associative array. If a pipe needs to produce a different structure temporarily, it should convert the result back to an array before returning.
+
+## `buildDto` reference
+
+```php
+TData buildDto(mixed $data, string $dtoClass, array $pipelines = [])
+```
+
+- **$data** and **$pipelines** – the same as in `build()`; the pipes run in the same order and keep working on arrays.
+- **$dtoClass** – a class extending `Spatie\LaravelData\Data`. The pipeline result is passed to `$dtoClass::from()`.
+
+The return value is an instance of `$dtoClass`.
+
+```php
+$dto = $this->buildDto($data, CreateUserDTO::class, [LowercaseEmailPipe::class]);
+```
+
+`build()` stays for backward compatibility. A class that implements `ArchDataBuilder` returns a DTO from its public methods, and the `DataBuilderReturnDtoRule` PHPStan rule reports a public method that returns an array. See [DataBuilderReturnDtoRule](phpstan-rules.md#22-databuilderreturndtorule).
 
 ## Examples
 

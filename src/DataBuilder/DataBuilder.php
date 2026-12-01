@@ -6,6 +6,7 @@ namespace Pekral\Arch\DataBuilder;
 
 use Illuminate\Pipeline\Pipeline;
 use InvalidArgumentException;
+use Spatie\LaravelData\Data;
 
 use function app;
 use function collect;
@@ -37,6 +38,17 @@ trait DataBuilder
             $this->processPipelines($data, $generalPipes),
             $specificPipes,
         );
+    }
+
+    /**
+     * @template TData of \Spatie\LaravelData\Data
+     * @param class-string<TData> $dtoClass
+     * @param array<string|int, class-string> $pipelines
+     * @return TData
+     */
+    public function buildDto(mixed $data, string $dtoClass, array $pipelines = []): Data
+    {
+        return $dtoClass::from($this->build($data, $pipelines));
     }
 
     /**

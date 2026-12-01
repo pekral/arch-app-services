@@ -123,3 +123,7 @@ services:
         class: Pekral\Arch\PHPStan\Rules\JobRoutingOutsideJobRule
         tags:
             - phpstan.rules.rule
+    -
+        class: Pekral\Arch\PHPStan\Rules\DataBuilderReturnDtoRule
+        tags:
+            - phpstan.rules.rule
