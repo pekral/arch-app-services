@@ -32,8 +32,11 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
-          extensions: pcov, dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv
-          coverage: pcov
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv
+          # TurboCov is the only coverage engine: it is built below and loaded by scripts/run-with-turbocov.php
+          # only, so neither PCOV nor Xdebug is loaded in the coverage run.
+          coverage: none
+          tools: phpize
 
       - name: Cache Composer packages
         uses: actions/cache@v6
@@ -46,6 +49,9 @@ jobs:
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Install TurboCov coverage engine
+        run: composer coverage:install
 
       - name: Validate composer.json
         run: composer validate --strict
