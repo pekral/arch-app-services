@@ -7,6 +7,7 @@ namespace Pekral\Arch\Tests\Fixtures\PHPStan\NoDispatchInServicesRule;
 use Illuminate\Bus\Dispatcher as ConcreteBusDispatcher;
 use Illuminate\Contracts\Bus\Dispatcher as BusDispatcher;
 use Illuminate\Contracts\Events\Dispatcher as EventDispatcher;
+use Illuminate\Contracts\Queue\Queue as QueueContract;
 use Illuminate\Events\Dispatcher as ConcreteEventDispatcher;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Support\Facades\Broadcast;
@@ -29,6 +30,7 @@ abstract readonly class OrchestratingModelService extends BaseModelService
         private ConcreteBusDispatcher $concreteBus,
         private EventDispatcher $events,
         private ConcreteEventDispatcher $concreteEvents,
+        private QueueContract $queue,
     ) {
     }
 
@@ -46,6 +48,7 @@ abstract readonly class OrchestratingModelService extends BaseModelService
     {
         Event::dispatch($event);
         Event::until($event);
+        Event::flush('feed.created');
     }
 
     public function queueFacade(RefreshFeedJob $job): void
@@ -62,6 +65,7 @@ abstract readonly class OrchestratingModelService extends BaseModelService
     {
         Broadcast::event($event);
         Broadcast::queue($event);
+        Broadcast::broadcast([], 'feed.created');
     }
 
     public function injectedDispatchers(RefreshFeedJob $job, FeedCreated $event): void
@@ -70,6 +74,18 @@ abstract readonly class OrchestratingModelService extends BaseModelService
         $this->concreteBus->dispatchSync($job);
         $this->events->dispatch($event);
         $this->concreteEvents->until($event);
+        $this->events->flush('feed.created');
+        $this->queue->push($job);
+        $this->queue->laterOn('imports', 60, $job);
+    }
+
+    public function queueConnectionAndAnonymousBroadcast(RefreshFeedJob $job): void
+    {
+        Queue::connection('imports')->push($job);
+        Queue::connection('imports')->bulk([$job]);
+        Broadcast::on('feeds')->send();
+        Broadcast::private('feeds')->sendNow();
+        Broadcast::presence('feeds')->send();
     }
 
     public function pendingChainAndBatch(RefreshFeedJob $job): void

@@ -75,6 +75,7 @@ test('NoDispatchInServicesRule reports exactly the dispatching methods of the fa
         $facade('Bus', 'bulk'),
         $facade('Event', 'dispatch'),
         $facade('Event', 'until'),
+        $facade('Event', 'flush'),
         $facade('Queue', 'push'),
         $facade('Queue', 'pushOn'),
         $facade('Queue', 'pushRaw'),
@@ -83,10 +84,19 @@ test('NoDispatchInServicesRule reports exactly the dispatching methods of the fa
         $facade('Queue', 'bulk'),
         $facade('Broadcast', 'event'),
         $facade('Broadcast', 'queue'),
+        $facade('Broadcast', 'broadcast'),
         'Illuminate\Contracts\Bus\Dispatcher::dispatch()',
         'Illuminate\Contracts\Bus\Dispatcher::dispatchSync()',
         'Illuminate\Contracts\Events\Dispatcher::dispatch()',
         'Illuminate\Contracts\Events\Dispatcher::until()',
+        'Illuminate\Contracts\Events\Dispatcher::flush()',
+        'Illuminate\Contracts\Queue\Queue::push()',
+        'Illuminate\Contracts\Queue\Queue::laterOn()',
+        'Illuminate\Contracts\Queue\Queue::push()',
+        'Illuminate\Contracts\Queue\Queue::bulk()',
+        'Illuminate\Broadcasting\AnonymousEvent::send()',
+        'Illuminate\Broadcasting\AnonymousEvent::sendNow()',
+        'Illuminate\Broadcasting\AnonymousEvent::send()',
         'Illuminate\Foundation\Bus\PendingChain::dispatch()',
         'Illuminate\Foundation\Bus\PendingChain::dispatchIf()',
         'Illuminate\Bus\PendingBatch::dispatch()',
@@ -123,7 +133,7 @@ test('NoDispatchInServicesRule reports every violation with its ignore identifie
     $identifiers = PhpstanFixtureRunner::runIdentifiers(NO_DISPATCH_IN_SERVICES_FIXTURES);
 
     expect(array_count_values($identifiers['DispatchingModelService.php'] ?? [])[NoDispatchInServicesRule::IDENTIFIER] ?? 0)->toBe(16)
-        ->and(array_count_values($identifiers['OrchestratingModelService.php'] ?? [])[NoDispatchInServicesRule::IDENTIFIER] ?? 0)->toBe(30)
+        ->and(array_count_values($identifiers['OrchestratingModelService.php'] ?? [])[NoDispatchInServicesRule::IDENTIFIER] ?? 0)->toBe(40)
         ->and($identifiers['MarkedDispatchingService.php'] ?? [])->toBe([NoDispatchInServicesRule::IDENTIFIER])
         ->and($identifiers)->not->toHaveKey('OutsideTheServiceLayer.php');
 });

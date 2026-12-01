@@ -6,6 +6,7 @@ namespace Pekral\Arch\Tests\Fixtures\PHPStan\NoDispatchInServicesRule;
 
 use Illuminate\Contracts\Bus\Dispatcher as BusDispatcher;
 use Illuminate\Contracts\Events\Dispatcher as EventDispatcher;
+use Illuminate\Contracts\Queue\Queue as QueueContract;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
@@ -28,7 +29,7 @@ abstract readonly class CleanModelService extends BaseModelService
         $this->dispatchQuietly();
     }
 
-    public function __construct(private BusDispatcher $bus, private EventDispatcher $events)
+    public function __construct(private BusDispatcher $bus, private EventDispatcher $events, private QueueContract $queue)
     {
     }
 
@@ -51,6 +52,9 @@ abstract readonly class CleanModelService extends BaseModelService
         $this->bus->hasCommandHandler(new RefreshFeedJob());
         $this->events->listen('feed.created', static fn (): null => null);
         Bus::chain([]);
+        Queue::connection('imports')->size();
+        $this->queue->pop();
+        Broadcast::on('feeds')->as('feed.created');
         \Bus::dispatched(RefreshFeedJob::class);
     }
 
@@ -58,6 +62,7 @@ abstract readonly class CleanModelService extends BaseModelService
     {
         $function('feed.created');
         PlainReporter::{$method}();
+        $this->{$method}();
     }
 
     public function createsJobWithoutDispatching(): RefreshFeedJob
