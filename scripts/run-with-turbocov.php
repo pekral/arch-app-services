@@ -2,18 +2,9 @@
 
 declare(strict_types = 1);
 
-/**
- * Runs a command (for example `vendor/bin/pest --coverage`) with TurboCov as the only coverage engine.
- *
- * The parent PHP keeps its own configuration. Only the child process gets a private ini file that
- * loads TurboCov in its PCOV compatibility mode. PHP_BINARY children (ParaTest workers, subprocesses)
- * read the same ini file through PHPRC, so every worker measures with TurboCov.
- *
- * The command never starts when the engine is missing, is not TurboCov, is switched off, or collects no data.
- * Usage: php scripts/run-with-turbocov.php <script> [arguments...]
- */
-
 const COVERAGE_ENGINE_ERROR = 1;
+const OTHER_COVERAGE_ENGINE_EXTENSION_LINE = '/^\h*(?:zend_)?extension\h*=\h*[^\r\n]*(?:pcov|xdebug|turbocov)[^\r\n]*$/mi';
+const HERD_INI_SCAN_DIR_VARIABLE = '/^HERD_PHP_\d+_INI_SCAN_DIR$/';
 
 $root = dirname(__DIR__);
 $buildDirectory = $root . '/build/turbocov';
@@ -23,6 +14,10 @@ $extension = realpath($extensionOverride !== false && $extensionOverride !== '' 
 if ($extension === false || $argc < 2) {
     fwrite(STDERR, 'TurboCov is not installed. Run "composer coverage:install" and use: php scripts/run-with-turbocov.php <script> [arguments]' . PHP_EOL);
     exit(COVERAGE_ENGINE_ERROR);
+}
+
+if ($extensionOverride !== false && $extensionOverride !== '') {
+    fwrite(STDERR, 'Warning: TURBOCOV_EXTENSION is set, the version check against scripts/turbocov.json is skipped.' . PHP_EOL);
 }
 
 /** @var array{version: string} $manifest */
@@ -42,8 +37,7 @@ foreach (array_unique($configurationFiles) as $file) {
         exit(COVERAGE_ENGINE_ERROR);
     }
 
-    // PCOV, Xdebug and any other TurboCov build must not be loaded beside the pinned TurboCov module.
-    $configuration .= preg_replace('/^\h*(?:zend_)?extension\h*=\h*[^\r\n]*(?:pcov|xdebug|turbocov)[^\r\n]*$/mi', '', $contents) . PHP_EOL;
+    $configuration .= preg_replace(OTHER_COVERAGE_ENGINE_EXTENSION_LINE, '', $contents) . PHP_EOL;
 }
 
 $quoteIni = static fn (string $value): string => '"' . addcslashes($value, '\\"') . '"';
@@ -74,9 +68,13 @@ if (!is_file($ini)) {
 
 putenv('PHPRC=' . $ini);
 putenv('PHP_INI_SCAN_DIR=/dev/null');
-putenv('HERD_PHP_85_INI_SCAN_DIR=/dev/null');
 
-// The probe measures a real file, so a loaded but non-collecting extension fails here, before the suite starts.
+foreach (array_keys(getenv()) as $name) {
+    if (preg_match(HERD_INI_SCAN_DIR_VARIABLE, $name) === 1) {
+        putenv($name . '=/dev/null');
+    }
+}
+
 $probeDirectory = $buildDirectory . '/probe';
 
 if (!is_dir($probeDirectory) && !mkdir($probeDirectory, 0700, recursive: true) && !is_dir($probeDirectory)) {
