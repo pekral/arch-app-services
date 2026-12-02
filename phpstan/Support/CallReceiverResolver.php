@@ -23,8 +23,8 @@ final class CallReceiverResolver
             return $scope->getType($node->var);
         }
 
-        if ($node instanceof StaticCall && $node->class instanceof Name) {
-            return $scope->resolveTypeByName($node->class);
+        if ($node instanceof StaticCall) {
+            return self::staticCallReceiver($node->class, $scope);
         }
 
         return null;
