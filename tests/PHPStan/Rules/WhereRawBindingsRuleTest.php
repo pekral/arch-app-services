@@ -81,3 +81,32 @@ test('WhereRawBindingsRule flags function call results without bindings', functi
         'Call to whereRaw() with a dynamic expression requires bindings (second argument) to prevent SQL injection.',
     );
 });
+
+test('WhereRawBindingsRule flags a static call on an expression receiver without bindings', function (): void {
+    $errors = PhpstanFixtureRunner::run(
+        __DIR__ . '/../../../tests/fixtures/PHPStan/WhereRawBindingsRule',
+    );
+
+    $ruleErrors = array_values(array_filter(
+        $errors['WhereRawWithExpressionStaticCall.php'] ?? [],
+        static fn (string $msg): bool => str_contains($msg, 'requires bindings'),
+    ));
+
+    expect($ruleErrors)->toBe([
+        'Call to whereRaw() with a dynamic expression requires bindings (second argument) to prevent SQL injection.',
+        'Call to orWhereRaw() with a dynamic expression requires bindings (second argument) to prevent SQL injection.',
+    ]);
+});
+
+test('WhereRawBindingsRule allows a static call on an expression receiver with bindings or with a literal', function (): void {
+    $errors = PhpstanFixtureRunner::run(
+        __DIR__ . '/../../../tests/fixtures/PHPStan/WhereRawBindingsRule',
+    );
+
+    $ruleErrors = array_filter(
+        $errors['WhereRawWithAllowedExpressionStaticCall.php'] ?? [],
+        static fn (string $msg): bool => str_contains($msg, 'requires bindings'),
+    );
+
+    expect($ruleErrors)->toBeEmpty();
+});

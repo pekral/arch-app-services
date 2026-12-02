@@ -25,10 +25,13 @@ test('OnlyModelManagersCanPersistDataRule reports persistence methods called on 
     ]);
 });
 
-test('OnlyModelManagersCanPersistDataRule does not report a static call on an expression receiver', function (): void {
+test('OnlyModelManagersCanPersistDataRule reports a static call on a class-string and on a model instance', function (): void {
     $errors = PhpstanFixtureRunner::run(ONLY_MODEL_MANAGERS_CAN_PERSIST_FIXTURES);
 
-    expect($errors)->not->toHaveKey('ClassWithExpressionStaticCall.php');
+    expect($errors['ClassWithExpressionStaticCall.php'] ?? [])->toBe([
+        persistenceMethodMessage('create', 'ClassWithExpressionStaticCall'),
+        persistenceMethodMessage('create', 'ClassWithExpressionStaticCall'),
+    ]);
 });
 
 test('OnlyModelManagersCanPersistDataRule allows persistence in a model manager, on a DynamoDB model and on a non-model receiver', function (): void {

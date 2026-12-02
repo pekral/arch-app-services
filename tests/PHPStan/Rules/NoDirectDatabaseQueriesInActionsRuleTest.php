@@ -66,3 +66,33 @@ test('NoDirectDatabaseQueriesInActionsRule allows bare retrieval methods without
 
     expect($ruleErrors)->toBeEmpty();
 });
+
+test('NoDirectDatabaseQueriesInActionsRule blocks forbidden query methods called statically on an expression receiver in Actions', function (): void {
+    $errors = PhpstanFixtureRunner::run(
+        __DIR__ . '/../../../tests/fixtures/PHPStan/NoDirectDatabaseQueriesInActionsRule',
+    );
+
+    $ruleErrors = array_values(array_filter(
+        $errors['ActionWithExpressionStaticQuery.php'] ?? [],
+        static fn (string $msg): bool => str_starts_with($msg, 'Query builder method'),
+    ));
+
+    expect($ruleErrors)->toBe([
+        'Query builder method "where()" cannot be called in Action classes. Data retrieval with conditions must be in Repository class.',
+        'Query builder method "orderBy()" cannot be called in Action classes. Data retrieval with conditions must be in Repository class.',
+    ]);
+});
+
+test('NoDirectDatabaseQueriesInActionsRule allows safe static calls on an expression receiver in Actions', function (): void {
+    $errors = PhpstanFixtureRunner::run(
+        __DIR__ . '/../../../tests/fixtures/PHPStan/NoDirectDatabaseQueriesInActionsRule',
+    );
+
+    $ruleErrors = array_filter(
+        $errors['ActionWithAllowedExpressionStaticCall.php'] ?? [],
+        static fn (string $msg): bool => str_starts_with($msg, 'Query builder method')
+            || str_starts_with($msg, 'Eloquent scope "'),
+    );
+
+    expect($ruleErrors)->toBeEmpty();
+});
