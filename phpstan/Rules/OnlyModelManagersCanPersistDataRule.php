@@ -63,7 +63,7 @@ final class OnlyModelManagersCanPersistDataRule implements Rule
 
         $callerType = CallReceiverResolver::callerType($node, $scope);
 
-        if (!$callerType instanceof Type || !$this->isEloquentModel($callerType)) {
+        if (!$this->isEloquentModel($callerType)) {
             return [];
         }
 
@@ -74,6 +74,9 @@ final class OnlyModelManagersCanPersistDataRule implements Rule
         return $this->createErrorMessage($methodName, $scope);
     }
 
+    /**
+     * @phpstan-assert-if-true \PhpParser\Node\Expr\MethodCall|\PhpParser\Node\Expr\StaticCall $node
+     */
     private function isValidMethodOrStaticCall(Node $node): bool
     {
         return $node instanceof MethodCall || $node instanceof StaticCall;

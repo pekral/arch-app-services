@@ -128,7 +128,7 @@ final class NoDirectDatabaseQueriesInActionsRule implements Rule
 
         $callerType = CallReceiverResolver::callerType($node, $scope);
 
-        if (!$callerType instanceof Type || !$this->isEloquentModelOrBuilder($callerType)) {
+        if (!$this->isEloquentModelOrBuilder($callerType)) {
             return [];
         }
 
@@ -240,6 +240,9 @@ final class NoDirectDatabaseQueriesInActionsRule implements Rule
     /**
      * Returns true when the node is a method or static call made inside an Action class.
      * Both conditions must hold to make the rule applicable.
+     */
+    /**
+     * @phpstan-assert-if-true \PhpParser\Node\Expr\MethodCall|\PhpParser\Node\Expr\StaticCall $node
      */
     private function isApplicableContext(Node $node, Scope $scope): bool
     {
