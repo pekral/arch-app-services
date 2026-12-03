@@ -98,7 +98,7 @@ app(CreateUser::class)
 
 #### [NoEloquentStorageMethodsInActionsRule](../phpstan/Rules/NoEloquentStorageMethodsInActionsRule.php)
 
-**TL;DR:** An Action must delegate Eloquent model writes to a Model Manager rather than call storage methods directly.
+**TL;DR:** An Action must delegate Eloquent model writes to a Model Manager rather than call storage methods directly. Error identifier: `arch.noEloquentStorageInAction`.
 
 **Example reported:** Inside an Action.
 
@@ -400,7 +400,10 @@ This ensures:
 - Calling `save()`, `create()`, `update()`, `delete()`, `forceDelete()` on Eloquent models in Action classes
 - Calling `insert()`, `insertOrIgnore()`, `upsert()` on Eloquent models in Action classes
 - Calling `updateOrCreate()`, `updateOrInsert()`, `firstOrCreate()`, `firstOrNew()` on Eloquent models in Action classes
+- Calling `forceCreate()`, `destroy()`, `forceDestroy()`, `restore()`, `truncate()` on Eloquent models in Action classes
 - The same methods called statically on a class name, a `class-string` of a model or a model instance
+
+**Error identifier:** `arch.noEloquentStorageInAction`
 
 **Example violation:**
 
@@ -439,6 +442,16 @@ final readonly class CreateUser implements ArchAction
 **Architecture flow:**
 ```
 Action → Service → ModelManager → Database (INSERT/UPDATE/DELETE)
+```
+
+**Legitimate exception:** use PHPStan's standard `ignoreErrors` on the identifier, scoped to the Action file, in the consuming project:
+
+```neon
+parameters:
+    ignoreErrors:
+        -
+            identifier: arch.noEloquentStorageInAction
+            path: app/Actions/Import/LegacyImport.php
 ```
 
 ### 2. NoDirectDatabaseQueriesInActionsRule

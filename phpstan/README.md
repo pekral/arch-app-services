@@ -21,10 +21,27 @@ Prevents direct Eloquent storage method calls in Action classes.
 - `updateOrInsert()`
 - `firstOrCreate()`
 - `firstOrNew()`
+- `forceCreate()`
+- `destroy()`
+- `forceDestroy()`
+- `restore()`
+- `truncate()`
+
+**Error identifier:** `arch.noEloquentStorageInAction`
 
 **Checked calls:** instance calls (`$user->save()`) and static calls on a class name (`User::create()`), a `class-string` of a model (`$modelClass::create()`) and a model instance (`$user::create()`).
 
 **Rationale:** Actions should delegate data persistence to ModelManager classes.
+
+**Legitimate exception:** use PHPStan's standard `ignoreErrors` on the identifier, scoped to the Action file, in the consuming project:
+
+```neon
+parameters:
+    ignoreErrors:
+        -
+            identifier: arch.noEloquentStorageInAction
+            path: app/Actions/Import/LegacyImport.php
+```
 
 ### 2. NoDirectDatabaseQueriesInActionsRule
 
