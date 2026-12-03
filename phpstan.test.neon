@@ -70,6 +70,10 @@ services:
         tags:
             - phpstan.rules.rule
     -
+        class: Pekral\Arch\PHPStan\Rules\NoEloquentStorageMethodsInActionsRule
+        tags:
+            - phpstan.rules.rule
+    -
         class: Pekral\Arch\PHPStan\Rules\NoDirectDatabaseQueriesInActionsRule
         tags:
             - phpstan.rules.rule

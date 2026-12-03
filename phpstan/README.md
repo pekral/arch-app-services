@@ -22,6 +22,8 @@ Prevents direct Eloquent storage method calls in Action classes.
 - `firstOrCreate()`
 - `firstOrNew()`
 
+**Checked calls:** instance calls (`$user->save()`) and static calls on a class name (`User::create()`), a `class-string` of a model (`$modelClass::create()`) and a model instance (`$user::create()`).
+
 **Rationale:** Actions should delegate data persistence to ModelManager classes.
 
 ### 2. NoDirectDatabaseQueriesInActionsRule
