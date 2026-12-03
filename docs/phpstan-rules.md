@@ -104,6 +104,9 @@ app(CreateUser::class)
 
 ```php
 $user->save();
+User::create($attributes);
+$modelClass::create($attributes);
+$user::create($attributes);
 ```
 
 #### [NoDirectDatabaseQueriesInActionsRule](../phpstan/Rules/NoDirectDatabaseQueriesInActionsRule.php)
@@ -397,6 +400,7 @@ This ensures:
 - Calling `save()`, `create()`, `update()`, `delete()`, `forceDelete()` on Eloquent models in Action classes
 - Calling `insert()`, `insertOrIgnore()`, `upsert()` on Eloquent models in Action classes
 - Calling `updateOrCreate()`, `updateOrInsert()`, `firstOrCreate()`, `firstOrNew()` on Eloquent models in Action classes
+- The same methods called statically on a class name, a `class-string` of a model or a model instance
 
 **Example violation:**
 

@@ -4,8 +4,10 @@ declare(strict_types = 1);
 
 namespace Pekral\Arch\PHPStan\Rules;
 
+use Pekral\Arch\PHPStan\Support\CallReceiverResolver;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\StaticCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Rules\Rule;
@@ -14,7 +16,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 
 /**
- * @implements \PHPStan\Rules\Rule<\PhpParser\Node\Expr\MethodCall>
+ * @implements \PHPStan\Rules\Rule<\PhpParser\Node\Expr>
  */
 final class NoEloquentStorageMethodsInActionsRule implements Rule
 {
@@ -36,15 +38,19 @@ final class NoEloquentStorageMethodsInActionsRule implements Rule
 
     public function getNodeType(): string
     {
-        return MethodCall::class;
+        return Node\Expr::class;
     }
 
     /**
-     * @param \PhpParser\Node\Expr\MethodCall $node
+     * @param \PhpParser\Node\Expr $node
      * @return array<int, \PHPStan\Rules\RuleError>
      */
     public function processNode(Node $node, Scope $scope): array
     {
+        if (!$node instanceof MethodCall && !$node instanceof StaticCall) {
+            return [];
+        }
+
         if (!$this->isInActionClass($scope)) {
             return [];
         }
@@ -59,7 +65,7 @@ final class NoEloquentStorageMethodsInActionsRule implements Rule
             return [];
         }
 
-        $callerType = $scope->getType($node->var);
+        $callerType = CallReceiverResolver::callerType($node, $scope);
 
         if (!$this->isEloquentModel($callerType)) {
             return [];
