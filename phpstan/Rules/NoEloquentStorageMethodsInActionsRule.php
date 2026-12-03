@@ -21,6 +21,8 @@ use PHPStan\Type\Type;
 final class NoEloquentStorageMethodsInActionsRule implements Rule
 {
 
+    public const string IDENTIFIER = 'arch.noEloquentStorageInAction';
+
     private const array ELOQUENT_STORAGE_METHODS = [
         'save',
         'create',
@@ -34,6 +36,11 @@ final class NoEloquentStorageMethodsInActionsRule implements Rule
         'updateOrInsert',
         'firstOrCreate',
         'firstOrNew',
+        'forceCreate',
+        'destroy',
+        'forceDestroy',
+        'restore',
+        'truncate',
     ];
 
     public function getNodeType(): string
@@ -43,7 +50,7 @@ final class NoEloquentStorageMethodsInActionsRule implements Rule
 
     /**
      * @param \PhpParser\Node\Expr $node
-     * @return array<int, \PHPStan\Rules\RuleError>
+     * @return list<\PHPStan\Rules\IdentifierRuleError>
      */
     public function processNode(Node $node, Scope $scope): array
     {
@@ -77,7 +84,7 @@ final class NoEloquentStorageMethodsInActionsRule implements Rule
                     'Eloquent storage method "%s()" cannot be called directly in Action classes. Use ModelManager instead.',
                     $methodName,
                 ),
-            )->build(),
+            )->identifier(self::IDENTIFIER)->build(),
         ];
     }
 

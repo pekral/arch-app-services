@@ -19,6 +19,11 @@ final class ClassWithStaticStorageCalls
         $modelClass::create($attributes);
         $user::create($attributes);
         $user->save();
+        User::destroy(1);
+        $modelClass::forceDestroy(1);
+        $user->restore();
+        User::truncate();
+        User::forceCreate($attributes);
     }
 
 }
