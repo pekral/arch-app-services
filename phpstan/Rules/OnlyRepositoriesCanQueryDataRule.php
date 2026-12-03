@@ -132,7 +132,7 @@ final class OnlyRepositoriesCanQueryDataRule implements Rule
 
         $callerType = CallReceiverResolver::callerType($node, $scope);
 
-        if (!$callerType instanceof Type || !$this->isEloquentModelOrBuilder($callerType)) {
+        if (!$this->isEloquentModelOrBuilder($callerType)) {
             return [];
         }
 
@@ -143,6 +143,9 @@ final class OnlyRepositoriesCanQueryDataRule implements Rule
         return $this->createErrorMessage($methodName, $scope);
     }
 
+    /**
+     * @phpstan-assert-if-true \PhpParser\Node\Expr\MethodCall|\PhpParser\Node\Expr\StaticCall $node
+     */
     private function isValidMethodOrStaticCall(Node $node): bool
     {
         return $node instanceof MethodCall || $node instanceof StaticCall;

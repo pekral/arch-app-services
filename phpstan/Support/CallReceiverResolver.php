@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace Pekral\Arch\PHPStan\Support;
 
-use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
@@ -17,17 +16,11 @@ use PHPStan\Type\Type;
 final class CallReceiverResolver
 {
 
-    public static function callerType(Node $node, Scope $scope): ?Type
+    public static function callerType(MethodCall|StaticCall $node, Scope $scope): Type
     {
-        if ($node instanceof MethodCall) {
-            return $scope->getType($node->var);
-        }
-
-        if ($node instanceof StaticCall) {
-            return self::staticCallReceiver($node->class, $scope);
-        }
-
-        return null;
+        return $node instanceof MethodCall
+            ? $scope->getType($node->var)
+            : self::staticCallReceiver($node->class, $scope);
     }
 
     public static function staticCallReceiver(Name|Expr $class, Scope $scope): Type

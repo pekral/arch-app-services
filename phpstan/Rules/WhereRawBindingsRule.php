@@ -51,7 +51,7 @@ final class WhereRawBindingsRule implements Rule
 
         $callerType = CallReceiverResolver::callerType($node, $scope);
 
-        if (!$callerType instanceof Type || !$this->isQueryBuilderOrModel($callerType)) {
+        if (!$this->isQueryBuilderOrModel($callerType)) {
             return [];
         }
 
