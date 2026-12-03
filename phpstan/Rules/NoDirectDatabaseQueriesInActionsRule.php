@@ -116,7 +116,11 @@ final class NoDirectDatabaseQueriesInActionsRule implements Rule
      */
     public function processNode(Node $node, Scope $scope): array
     {
-        if (!$this->isApplicableContext($node, $scope)) {
+        if (!$node instanceof MethodCall && !$node instanceof StaticCall) {
+            return [];
+        }
+
+        if (!$this->isInActionClass($scope)) {
             return [];
         }
 
@@ -140,6 +144,14 @@ final class NoDirectDatabaseQueriesInActionsRule implements Rule
             return $this->handleRetrievalMethod($node, $scope, $methodName);
         }
 
+        return $this->checkScopeCall($methodName, $callerType);
+    }
+
+    /**
+     * @return array<int, \PHPStan\Rules\RuleError>
+     */
+    private function checkScopeCall(string $methodName, Type $callerType): array
+    {
         if ($this->isSafeBuilderMethod($methodName)) {
             return [];
         }
@@ -235,15 +247,6 @@ final class NoDirectDatabaseQueriesInActionsRule implements Rule
             && !$this->isAlwaysForbiddenMethod($methodName)
             && !$this->isSafeBuilderMethod($methodName)
             && $this->isEloquentModelOrBuilder($scope->getType($node->var));
-    }
-
-    /**
-     * @phpstan-assert-if-true \PhpParser\Node\Expr\MethodCall|\PhpParser\Node\Expr\StaticCall $node
-     */
-    private function isApplicableContext(Node $node, Scope $scope): bool
-    {
-        return ($node instanceof MethodCall || $node instanceof StaticCall)
-            && $this->isInActionClass($scope);
     }
 
     private function getMethodName(Node $node): ?string

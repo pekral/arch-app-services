@@ -116,7 +116,7 @@ final class OnlyRepositoriesCanQueryDataRule implements Rule
      */
     public function processNode(Node $node, Scope $scope): array
     {
-        if (!$this->isValidMethodOrStaticCall($node)) {
+        if (!$node instanceof MethodCall && !$node instanceof StaticCall) {
             return [];
         }
 
@@ -141,14 +141,6 @@ final class OnlyRepositoriesCanQueryDataRule implements Rule
         }
 
         return $this->createErrorMessage($methodName, $scope);
-    }
-
-    /**
-     * @phpstan-assert-if-true \PhpParser\Node\Expr\MethodCall|\PhpParser\Node\Expr\StaticCall $node
-     */
-    private function isValidMethodOrStaticCall(Node $node): bool
-    {
-        return $node instanceof MethodCall || $node instanceof StaticCall;
     }
 
     private function getMethodName(Node $node): ?string
