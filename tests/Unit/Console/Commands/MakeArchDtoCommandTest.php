@@ -120,27 +120,46 @@ final class MakeArchDtoCommandTest extends TestCase
             }
         }
 
+        $this->cleanupPublishedDtoStub();
+    }
+
+    private function cleanupPublishedDtoStub(): void
+    {
         if (!$this->usesPublishedDtoStub) {
             return;
         }
 
         $publishedStubDirectory = $this->app->basePath('stubs/arch');
+        $publishedStubPath = $publishedStubDirectory . '/dto.stub';
 
+        $this->restorePublishedDtoStub($publishedStubPath);
+        $this->removeCreatedStubDirectories($publishedStubDirectory);
+    }
+
+    private function restorePublishedDtoStub(string $publishedStubPath): void
+    {
         if ($this->existingPublishedDtoStubContents !== null) {
-            file_put_contents($publishedStubDirectory . '/dto.stub', $this->existingPublishedDtoStubContents);
+            file_put_contents($publishedStubPath, $this->existingPublishedDtoStubContents);
+
+            return;
         }
 
-        if ($this->existingPublishedDtoStubContents === null && file_exists($publishedStubDirectory . '/dto.stub')) {
-            unlink($publishedStubDirectory . '/dto.stub');
+        if (file_exists($publishedStubPath)) {
+            unlink($publishedStubPath);
+        }
+    }
+
+    private function removeCreatedStubDirectories(string $publishedStubDirectory): void
+    {
+        if (!$this->createdPublishedStubDirectory || !$this->isDirectoryEmpty($publishedStubDirectory)) {
+            return;
         }
 
-        if ($this->createdPublishedStubDirectory && is_dir($publishedStubDirectory) && $this->isDirectoryEmpty($publishedStubDirectory)) {
-            rmdir($publishedStubDirectory);
-        }
+        rmdir($publishedStubDirectory);
 
         $stubsDirectory = $this->app->basePath('stubs');
 
-        if ($this->createdPublishedStubDirectory && is_dir($stubsDirectory) && $this->isDirectoryEmpty($stubsDirectory)) {
+        if ($this->isDirectoryEmpty($stubsDirectory)) {
             rmdir($stubsDirectory);
         }
     }
