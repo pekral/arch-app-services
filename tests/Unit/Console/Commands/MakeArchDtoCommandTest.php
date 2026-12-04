@@ -24,6 +24,8 @@ final class MakeArchDtoCommandTest extends TestCase
 
     private bool $createdPublishedStubDirectory = false;
 
+    private bool $usesPublishedDtoStub = false;
+
     public function testCreatesDtoClass(): void
     {
         $this->artisan('make:arch-dto', ['name' => 'TestDto'])
@@ -54,13 +56,15 @@ final class MakeArchDtoCommandTest extends TestCase
 
     public function testUsesPublishedDtoStub(): void
     {
+        $this->usesPublishedDtoStub = true;
+
         $publishedStubDirectory = $this->app->basePath('stubs/arch');
         $stubPath = $publishedStubDirectory . '/dto.stub';
 
         if (file_exists($stubPath)) {
             $this->existingPublishedDtoStubContents = file_get_contents($stubPath);
         } elseif (!is_dir($publishedStubDirectory)) {
-            mkdir($publishedStubDirectory, 0777, true);
+            mkdir($publishedStubDirectory, 0755, true);
             $this->createdPublishedStubDirectory = true;
         }
 
@@ -114,6 +118,10 @@ final class MakeArchDtoCommandTest extends TestCase
             if (is_dir($directory) && $this->isDirectoryEmpty($directory)) {
                 rmdir($directory);
             }
+        }
+
+        if (!$this->usesPublishedDtoStub) {
+            return;
         }
 
         $publishedStubDirectory = $this->app->basePath('stubs/arch');
