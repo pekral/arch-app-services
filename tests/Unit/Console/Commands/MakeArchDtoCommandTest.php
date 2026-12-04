@@ -64,7 +64,7 @@ final class MakeArchDtoCommandTest extends TestCase
         if (file_exists($stubPath)) {
             $this->existingPublishedDtoStubContents = file_get_contents($stubPath);
         } elseif (!is_dir($publishedStubDirectory)) {
-            mkdir($publishedStubDirectory, 0755, true);
+            mkdir($publishedStubDirectory, 0755, recursive: true);
             $this->createdPublishedStubDirectory = true;
         }
 
