@@ -6,9 +6,12 @@ namespace Pekral\Arch\Tests\Unit\Console\Commands;
 
 use Pekral\Arch\Tests\TestCase;
 
+use function dirname;
 use function file_exists;
 use function file_get_contents;
+use function file_put_contents;
 use function is_dir;
+use function mkdir;
 use function rmdir;
 use function unlink;
 
@@ -16,6 +19,10 @@ final class MakeArchDtoCommandTest extends TestCase
 {
 
     private string $generatedPath;
+
+    private ?string $existingPublishedDtoStubContents = null;
+
+    private bool $createdPublishedStubDirectory = false;
 
     public function testCreatesDtoClass(): void
     {
@@ -45,6 +52,31 @@ final class MakeArchDtoCommandTest extends TestCase
         $this->assertStringContainsString('final class CreateUserDto extends DataTransferObject', $content);
     }
 
+    public function testUsesPublishedDtoStub(): void
+    {
+        $publishedStubDirectory = $this->app->basePath('stubs/arch');
+        $stubPath = $publishedStubDirectory . '/dto.stub';
+
+        if (file_exists($stubPath)) {
+            $this->existingPublishedDtoStubContents = file_get_contents($stubPath);
+        } elseif (!is_dir($publishedStubDirectory)) {
+            mkdir($publishedStubDirectory, 0777, true);
+            $this->createdPublishedStubDirectory = true;
+        }
+
+        $marker = '// Published DTO stub';
+        $stubContents = file_get_contents(dirname(__DIR__, 4) . '/src/stubs/dto.stub');
+
+        file_put_contents($stubPath, str_replace("<?php\n", "<?php\n\n" . $marker . "\n", $stubContents));
+
+        $this->artisan('make:arch-dto', ['name' => 'PublishedProbeDto'])
+            ->assertSuccessful();
+
+        $content = file_get_contents($this->generatedPath . '/PublishedProbeDto.php');
+
+        $this->assertStringContainsString($marker, $content);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -64,6 +96,7 @@ final class MakeArchDtoCommandTest extends TestCase
         $files = [
             $this->generatedPath . '/TestDto.php',
             $this->generatedPath . '/User/CreateUserDto.php',
+            $this->generatedPath . '/PublishedProbeDto.php',
         ];
 
         foreach ($files as $file) {
@@ -81,6 +114,26 @@ final class MakeArchDtoCommandTest extends TestCase
             if (is_dir($directory) && $this->isDirectoryEmpty($directory)) {
                 rmdir($directory);
             }
+        }
+
+        $publishedStubDirectory = $this->app->basePath('stubs/arch');
+
+        if ($this->existingPublishedDtoStubContents !== null) {
+            file_put_contents($publishedStubDirectory . '/dto.stub', $this->existingPublishedDtoStubContents);
+        }
+
+        if ($this->existingPublishedDtoStubContents === null && file_exists($publishedStubDirectory . '/dto.stub')) {
+            unlink($publishedStubDirectory . '/dto.stub');
+        }
+
+        if ($this->createdPublishedStubDirectory && is_dir($publishedStubDirectory) && $this->isDirectoryEmpty($publishedStubDirectory)) {
+            rmdir($publishedStubDirectory);
+        }
+
+        $stubsDirectory = $this->app->basePath('stubs');
+
+        if ($this->createdPublishedStubDirectory && is_dir($stubsDirectory) && $this->isDirectoryEmpty($stubsDirectory)) {
+            rmdir($stubsDirectory);
         }
     }
 

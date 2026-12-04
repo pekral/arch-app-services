@@ -6,6 +6,8 @@ namespace Pekral\Arch\Console\Commands;
 
 use Illuminate\Console\GeneratorCommand;
 
+use function is_file;
+
 final class MakeArchDtoCommand extends GeneratorCommand
 {
 
@@ -26,7 +28,11 @@ final class MakeArchDtoCommand extends GeneratorCommand
 
     protected function getStub(): string
     {
-        return __DIR__ . '/../../stubs/dto.stub';
+        $publishedStub = $this->laravel->basePath('stubs/arch/dto.stub');
+
+        return is_file($publishedStub)
+            ? $publishedStub
+            : __DIR__ . '/../../stubs/dto.stub';
     }
 
     protected function getDefaultNamespace(mixed $rootNamespace): string
