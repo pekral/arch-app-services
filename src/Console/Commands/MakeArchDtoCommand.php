@@ -5,11 +5,12 @@ declare(strict_types = 1);
 namespace Pekral\Arch\Console\Commands;
 
 use Illuminate\Console\GeneratorCommand;
-
-use function is_file;
+use Pekral\Arch\Console\Commands\Concerns\ResolvesArchStub;
 
 final class MakeArchDtoCommand extends GeneratorCommand
 {
+
+    use ResolvesArchStub;
 
     /**
      * @var string
@@ -28,11 +29,7 @@ final class MakeArchDtoCommand extends GeneratorCommand
 
     protected function getStub(): string
     {
-        $publishedStub = $this->laravel->basePath('stubs/arch/dto.stub');
-
-        return is_file($publishedStub)
-            ? $publishedStub
-            : __DIR__ . '/../../stubs/dto.stub';
+        return $this->resolveArchStub('dto.stub');
     }
 
     protected function getDefaultNamespace(mixed $rootNamespace): string

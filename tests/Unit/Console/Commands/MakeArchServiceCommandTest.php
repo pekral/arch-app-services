@@ -4,7 +4,10 @@ declare(strict_types = 1);
 
 namespace Pekral\Arch\Tests\Unit\Console\Commands;
 
+use Iterator;
+use Pekral\Arch\Tests\Support\PublishesStubs;
 use Pekral\Arch\Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 use function file_exists;
 use function file_get_contents;
@@ -14,6 +17,8 @@ use function unlink;
 
 final class MakeArchServiceCommandTest extends TestCase
 {
+
+    use PublishesStubs;
 
     private string $generatedPath;
 
@@ -141,6 +146,37 @@ final class MakeArchServiceCommandTest extends TestCase
             ->expectsOutputToContain('Generating service stack for Payment')
             ->expectsOutputToContain('Generated files:')
             ->assertSuccessful();
+    }
+
+    /**
+     * @param array<string, bool> $options
+     */
+    #[DataProvider(methodName: 'providePublishedStubCases')]
+    public function testUsesPublishedStub(string $stubFileName, array $options, string $model, string $generatedFile): void
+    {
+        $marker = '// Published ' . $stubFileName;
+
+        $this->withPublishedStub($stubFileName, $marker, function () use ($marker, $options, $model, $generatedFile): void {
+            $this->artisan('make:arch-service', ['model' => 'App\Models\\' . $model] + $options)
+                ->assertSuccessful();
+
+            $content = file_get_contents($this->generatedPath . '/' . $model . '/' . $generatedFile);
+
+            $this->assertStringContainsString($marker, $content);
+        });
+    }
+
+    /**
+     * @return \Iterator<string, array{string, array<string, bool>, string, string}>
+     */
+    public static function providePublishedStubCases(): Iterator
+    {
+        yield 'minimal service' => ['service-minimal.stub', ['--no-model-manager' => true, '--no-repository' => true], 'Tag', 'TagModelService.php'];
+        yield 'model manager' => ['model-manager.stub', [], 'Product', 'ProductModelManager.php'];
+        yield 'repository' => ['repository.stub', [], 'Product', 'ProductRepository.php'];
+        yield 'service' => ['service.stub', [], 'Product', 'ProductModelService.php'];
+        yield 'service without model manager' => ['service-repository-only.stub', ['--no-model-manager' => true], 'Category', 'CategoryModelService.php'];
+        yield 'service without repository' => ['service-model-manager-only.stub', ['--no-repository' => true], 'Order', 'OrderModelService.php'];
     }
 
     protected function setUp(): void
