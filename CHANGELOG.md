@@ -4,7 +4,9 @@ All notable changes to `arch-app-services` will be documented in this file.
 
 ## [Unreleased]
 
-- 🔧 **Changed**: `DataBuilderReturnDtoRule` (`arch.dataBuilderReturnDto`) no longer reports a public Data Builder method that returns a `spatie/laravel-data` data collection (`DataCollection`, `PaginatedDataCollection`, `CursorPaginatedDataCollection`) or a paginator (`Illuminate\Contracts\Pagination\Paginator`, `Illuminate\Contracts\Pagination\CursorPaginator`). The error message names both next to the DTO and the Laravel collection
+## [0.6.2] - 2026-12-08
+
+- 🔧 **Changed**: `DataBuilderReturnDtoRule` (`arch.dataBuilderReturnDto`) no longer reports a public Data Builder method that returns a `spatie/laravel-data` data collection (`DataCollection`, `PaginatedDataCollection`, `CursorPaginatedDataCollection`) or a paginator (`Illuminate\Contracts\Pagination\Paginator`, `Illuminate\Contracts\Pagination\CursorPaginator`). The error message names both next to the DTO and the Laravel collection (#202)
 
 ## [0.6.1] - 2026-12-08
 
