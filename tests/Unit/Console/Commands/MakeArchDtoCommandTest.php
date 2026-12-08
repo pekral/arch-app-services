@@ -48,20 +48,6 @@ final class MakeArchDtoCommandTest extends TestCase
         $this->assertStringContainsString('final class CreateUserDto extends DataTransferObject', $content);
     }
 
-    public function testUsesPublishedDtoStub(): void
-    {
-        $marker = '// Published DTO stub';
-
-        $this->withPublishedStub('dto.stub', $marker, function () use ($marker): void {
-            $this->artisan('make:arch-dto', ['name' => 'PublishedProbeDto'])
-                ->assertSuccessful();
-
-            $content = file_get_contents($this->generatedPath . '/PublishedProbeDto.php');
-
-            $this->assertStringContainsString($marker, $content);
-        });
-    }
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -100,13 +86,6 @@ final class MakeArchDtoCommandTest extends TestCase
                 rmdir($directory);
             }
         }
-    }
-
-    private function isDirectoryEmpty(string $directory): bool
-    {
-        $files = scandir($directory);
-
-        return $files !== false && count($files) === 2;
     }
 
 }

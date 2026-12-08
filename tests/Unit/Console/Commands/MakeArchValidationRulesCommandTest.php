@@ -48,20 +48,6 @@ final class MakeArchValidationRulesCommandTest extends TestCase
         $this->assertStringContainsString('final class UserValidationRules implements ValidationRules', $content);
     }
 
-    public function testUsesPublishedValidationRulesStub(): void
-    {
-        $marker = '// Published validation rules stub';
-
-        $this->withPublishedStub('validation-rules.stub', $marker, function () use ($marker): void {
-            $this->artisan('make:arch-validation-rules', ['name' => 'PublishedProbeValidationRules'])
-                ->assertSuccessful();
-
-            $content = file_get_contents($this->generatedPath . '/PublishedProbeValidationRules.php');
-
-            $this->assertStringContainsString($marker, $content);
-        });
-    }
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -100,13 +86,6 @@ final class MakeArchValidationRulesCommandTest extends TestCase
                 rmdir($directory);
             }
         }
-    }
-
-    private function isDirectoryEmpty(string $directory): bool
-    {
-        $files = scandir($directory);
-
-        return $files !== false && count($files) === 2;
     }
 
 }

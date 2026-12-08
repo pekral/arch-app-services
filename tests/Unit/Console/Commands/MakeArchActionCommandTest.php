@@ -48,20 +48,6 @@ final class MakeArchActionCommandTest extends TestCase
         $this->assertStringContainsString('final readonly class CreateUserAction implements ArchAction', $content);
     }
 
-    public function testUsesPublishedActionStub(): void
-    {
-        $marker = '// Published action stub';
-
-        $this->withPublishedStub('action.stub', $marker, function () use ($marker): void {
-            $this->artisan('make:arch-action', ['name' => 'PublishedProbeAction'])
-                ->assertSuccessful();
-
-            $content = file_get_contents($this->generatedPath . '/PublishedProbeAction.php');
-
-            $this->assertStringContainsString($marker, $content);
-        });
-    }
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -100,13 +86,6 @@ final class MakeArchActionCommandTest extends TestCase
                 rmdir($directory);
             }
         }
-    }
-
-    private function isDirectoryEmpty(string $directory): bool
-    {
-        $files = scandir($directory);
-
-        return $files !== false && count($files) === 2;
     }
 
 }

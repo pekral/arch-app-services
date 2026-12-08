@@ -55,6 +55,13 @@ trait PublishesStubs
         }
     }
 
+    protected function isDirectoryEmpty(string $directory): bool
+    {
+        $files = scandir($directory);
+
+        return $files !== false && count($files) === 2;
+    }
+
     private function restorePublishedStub(string $publishedStubPath, ?string $existingContents): void
     {
         if ($existingContents !== null) {
@@ -70,7 +77,7 @@ trait PublishesStubs
 
     private function removeCreatedStubDirectories(string $publishedStubDirectory): void
     {
-        if (!$this->isStubDirectoryEmpty($publishedStubDirectory)) {
+        if (!$this->isDirectoryEmpty($publishedStubDirectory)) {
             return;
         }
 
@@ -78,16 +85,9 @@ trait PublishesStubs
 
         $stubsDirectory = $this->app->basePath('stubs');
 
-        if ($this->isStubDirectoryEmpty($stubsDirectory)) {
+        if ($this->isDirectoryEmpty($stubsDirectory)) {
             rmdir($stubsDirectory);
         }
-    }
-
-    private function isStubDirectoryEmpty(string $directory): bool
-    {
-        $files = scandir($directory);
-
-        return $files !== false && count($files) === 2;
     }
 
 }
