@@ -1447,7 +1447,7 @@ final readonly class CreateUser implements ArchAction
 
 **Purpose:** Makes an iterable public result of a Data Builder a Laravel collection, a data collection or a paginator instead of an array, and points to a DTO for a structured record.
 
-**Rationale:** An array carries its shape only in keys the consumer must know, and any step after the builder can change it. A DTO makes the shape part of the type. Unlike `ActionReturnDtoRule`, which checks every Action result, this rule checks only an iterable result.
+**Rationale:** An array carries its shape only in keys the consumer must know, and any step after the builder can change it. A DTO makes the shape part of the type. Unlike `ActionReturnDtoRule`, which reports only an array result of an Action, this rule reports every iterable result except a Laravel collection, a data collection and a paginator.
 
 **Layer:** a Data Builder is a class that implements `Pekral\Arch\DataBuilder\ArchDataBuilder`. The rule never looks at a class name, so a class without the interface is not a Data Builder.
 
