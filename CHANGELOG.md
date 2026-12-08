@@ -4,6 +4,8 @@ All notable changes to `arch-app-services` will be documented in this file.
 
 ## [Unreleased]
 
+- 🔧 **Changed**: `DataBuilderReturnDtoRule` (`arch.dataBuilderReturnDto`) checks only a public Data Builder method whose return type is iterable, and reports it unless it returns a Laravel collection (`Illuminate\Support\Enumerable`). Besides an array, the rule now also reports `iterable`, `Generator` and another `Traversable` such as `ArrayObject`, so an existing project can see new errors. A method whose return type is not iterable is still not reported. The error message now names a Laravel collection next to the DTO
+
 ## [0.6.0] - 2026-12-08
 
 - 🐛 **Fixed**: `make:arch-action`, `make:arch-dto`, `make:arch-validation-rules` and `make:arch-service` now use a stub published with `--tag="arch-stubs"` to `stubs/arch/` in the application, and fall back to the bundled stub for every file that is not published. Before, the generators always read the bundled stubs, so a customized stub had no effect (#193)
