@@ -10,8 +10,10 @@ use Pekral\Arch\Tests\Support\PublishesStubs;
 use Pekral\Arch\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
+use function bin2hex;
 use function file_get_contents;
-use function getmypid;
+use function mkdir;
+use function random_bytes;
 use function sys_get_temp_dir;
 
 final class ResolvesArchStubTest extends TestCase
@@ -26,7 +28,9 @@ final class ResolvesArchStubTest extends TestCase
     public function testGeneratorUsesPublishedStub(string $stubFileName, string $command, array $arguments, string $generatedFile): void
     {
         $marker = '// Published ' . $stubFileName;
-        $isolatedBasePath = sys_get_temp_dir() . '/arch-published-stubs-' . getmypid();
+        $isolatedBasePath = sys_get_temp_dir() . '/arch-published-stubs-' . bin2hex(random_bytes(8));
+
+        mkdir($isolatedBasePath, 0700);
 
         $this->app->getNamespace();
         $this->app->setBasePath($isolatedBasePath);
