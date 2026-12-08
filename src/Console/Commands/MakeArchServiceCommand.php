@@ -7,6 +7,7 @@ namespace Pekral\Arch\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Str;
+use Pekral\Arch\Console\Commands\Concerns\ResolvesArchStub;
 
 use function app_path;
 use function array_keys;
@@ -18,6 +19,8 @@ use function str_replace;
 
 final class MakeArchServiceCommand extends Command
 {
+
+    use ResolvesArchStub;
 
     /**
      * @var string
@@ -113,7 +116,7 @@ final class MakeArchServiceCommand extends Command
             return null;
         }
 
-        $stub = $this->filesystem->get(__DIR__ . '/../../stubs/model-manager.stub');
+        $stub = $this->filesystem->get($this->resolveArchStub('model-manager.stub'));
         $content = $this->replaceStubPlaceholders($stub, [
             '{{ class }}' => $className,
             '{{ modelBaseName }}' => $modelBaseName,
@@ -138,7 +141,7 @@ final class MakeArchServiceCommand extends Command
             return null;
         }
 
-        $stub = $this->filesystem->get(__DIR__ . '/../../stubs/repository.stub');
+        $stub = $this->filesystem->get($this->resolveArchStub('repository.stub'));
         $content = $this->replaceStubPlaceholders($stub, [
             '{{ class }}' => $className,
             '{{ modelBaseName }}' => $modelBaseName,
@@ -165,7 +168,7 @@ final class MakeArchServiceCommand extends Command
 
         $stubFile = $this->resolveServiceStubFile();
 
-        $stub = $this->filesystem->get(__DIR__ . '/../../stubs/' . $stubFile);
+        $stub = $this->filesystem->get($this->resolveArchStub($stubFile));
         $content = $this->replaceStubPlaceholders($stub, [
             '{{ class }}' => $className,
             '{{ modelBaseName }}' => $modelBaseName,

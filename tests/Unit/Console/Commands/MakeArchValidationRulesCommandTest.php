@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Pekral\Arch\Tests\Unit\Console\Commands;
 
+use Pekral\Arch\Tests\Support\PublishesStubs;
 use Pekral\Arch\Tests\TestCase;
 
 use function file_exists;
@@ -14,6 +15,8 @@ use function unlink;
 
 final class MakeArchValidationRulesCommandTest extends TestCase
 {
+
+    use PublishesStubs;
 
     private string $generatedPath;
 
@@ -45,6 +48,20 @@ final class MakeArchValidationRulesCommandTest extends TestCase
         $this->assertStringContainsString('final class UserValidationRules implements ValidationRules', $content);
     }
 
+    public function testUsesPublishedValidationRulesStub(): void
+    {
+        $marker = '// Published validation rules stub';
+
+        $this->withPublishedStub('validation-rules.stub', $marker, function () use ($marker): void {
+            $this->artisan('make:arch-validation-rules', ['name' => 'PublishedProbeValidationRules'])
+                ->assertSuccessful();
+
+            $content = file_get_contents($this->generatedPath . '/PublishedProbeValidationRules.php');
+
+            $this->assertStringContainsString($marker, $content);
+        });
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -62,6 +79,7 @@ final class MakeArchValidationRulesCommandTest extends TestCase
     private function cleanupGeneratedFiles(): void
     {
         $files = [
+            $this->generatedPath . '/PublishedProbeValidationRules.php',
             $this->generatedPath . '/TestValidationRules.php',
             $this->generatedPath . '/User/UserValidationRules.php',
         ];

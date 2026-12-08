@@ -13,6 +13,10 @@ use Pekral\Arch\Console\Commands\MakeArchValidationRulesCommand;
 final class ArchServiceProvider extends ServiceProvider
 {
 
+    public const string BUNDLED_STUBS_PATH = __DIR__ . '/stubs';
+
+    public const string PUBLISHED_STUBS_PATH = 'stubs/arch';
+
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__ . '/../config/arch.php', 'arch');
@@ -26,7 +30,7 @@ final class ArchServiceProvider extends ServiceProvider
             ], 'arch-config');
 
             $this->publishes([
-                __DIR__ . '/stubs' => base_path('stubs/arch'),
+                self::BUNDLED_STUBS_PATH => base_path(self::PUBLISHED_STUBS_PATH),
             ], 'arch-stubs');
 
             $this->commands([

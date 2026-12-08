@@ -5,9 +5,12 @@ declare(strict_types = 1);
 namespace Pekral\Arch\Console\Commands;
 
 use Illuminate\Console\GeneratorCommand;
+use Pekral\Arch\Console\Commands\Concerns\ResolvesArchStub;
 
 final class MakeArchActionCommand extends GeneratorCommand
 {
+
+    use ResolvesArchStub;
 
     /**
      * @var string
@@ -26,7 +29,7 @@ final class MakeArchActionCommand extends GeneratorCommand
 
     protected function getStub(): string
     {
-        return __DIR__ . '/../../stubs/action.stub';
+        return $this->resolveArchStub('action.stub');
     }
 
     protected function getDefaultNamespace(mixed $rootNamespace): string

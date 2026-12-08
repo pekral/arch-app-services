@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Pekral\Arch\Tests\Unit\Console\Commands;
 
+use Pekral\Arch\Tests\Support\PublishesStubs;
 use Pekral\Arch\Tests\TestCase;
 
 use function file_exists;
@@ -14,6 +15,8 @@ use function unlink;
 
 final class MakeArchActionCommandTest extends TestCase
 {
+
+    use PublishesStubs;
 
     private string $generatedPath;
 
@@ -45,6 +48,20 @@ final class MakeArchActionCommandTest extends TestCase
         $this->assertStringContainsString('final readonly class CreateUserAction implements ArchAction', $content);
     }
 
+    public function testUsesPublishedActionStub(): void
+    {
+        $marker = '// Published action stub';
+
+        $this->withPublishedStub('action.stub', $marker, function () use ($marker): void {
+            $this->artisan('make:arch-action', ['name' => 'PublishedProbeAction'])
+                ->assertSuccessful();
+
+            $content = file_get_contents($this->generatedPath . '/PublishedProbeAction.php');
+
+            $this->assertStringContainsString($marker, $content);
+        });
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -62,6 +79,7 @@ final class MakeArchActionCommandTest extends TestCase
     private function cleanupGeneratedFiles(): void
     {
         $files = [
+            $this->generatedPath . '/PublishedProbeAction.php',
             $this->generatedPath . '/TestAction.php',
             $this->generatedPath . '/User/CreateUserAction.php',
         ];
