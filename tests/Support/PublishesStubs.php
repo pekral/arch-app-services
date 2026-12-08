@@ -52,17 +52,17 @@ trait PublishesStubs
         }
     }
 
-    private function removeFileIfExists(string $file): void
-    {
-        if (file_exists($file)) {
-            unlink($file);
-        }
-    }
-
     protected function removeDirectoryIfEmpty(string $directory): void
     {
         if (is_dir($directory) && $this->isDirectoryEmpty($directory)) {
             rmdir($directory);
+        }
+    }
+
+    private function removeFileIfExists(string $file): void
+    {
+        if (file_exists($file)) {
+            unlink($file);
         }
     }
 
