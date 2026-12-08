@@ -65,7 +65,6 @@ final class MakeArchActionCommandTest extends TestCase
     private function cleanupGeneratedFiles(): void
     {
         $files = [
-            $this->generatedPath . '/PublishedProbeAction.php',
             $this->generatedPath . '/TestAction.php',
             $this->generatedPath . '/User/CreateUserAction.php',
         ];
