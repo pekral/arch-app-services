@@ -11,7 +11,7 @@ function dataBuilderReturnDtoMessage(string $class, string $method): string
 {
     return sprintf(
         'Data Builder class "%s" method %s() must not return an array or another iterable. '
-        . 'Use a DTO extending "Spatie\LaravelData\Data" or a Laravel collection instead.',
+        . 'Use a DTO extending "Spatie\LaravelData\Data", a Laravel collection, a data collection or a paginator instead.',
         $class,
         $method,
     );
@@ -30,7 +30,7 @@ test('DataBuilderReturnDtoRule reports every public Data Builder method that ret
     ]);
 });
 
-test('DataBuilderReturnDtoRule reports every public Data Builder method that returns an iterable other than a Laravel collection', function (): void {
+test('DataBuilderReturnDtoRule reports every public Data Builder method that returns an iterable other than an allowed collection', function (): void {
     $errors = PhpstanFixtureRunner::run(DATA_BUILDER_RETURN_DTO_FIXTURES);
     $class = 'Pekral\Arch\Tests\Fixtures\PHPStan\DataBuilderReturnDtoRule\IterableReturningDataBuilder';
 
@@ -45,6 +45,12 @@ test('DataBuilderReturnDtoRule does not report a Data Builder that returns a Lar
     $errors = PhpstanFixtureRunner::run(DATA_BUILDER_RETURN_DTO_FIXTURES);
 
     expect($errors)->not->toHaveKey('CollectionReturningDataBuilder.php');
+});
+
+test('DataBuilderReturnDtoRule does not report a Data Builder that returns a data collection or a paginator', function (): void {
+    $errors = PhpstanFixtureRunner::run(DATA_BUILDER_RETURN_DTO_FIXTURES);
+
+    expect($errors)->not->toHaveKey('PaginatorReturningDataBuilder.php');
 });
 
 test('DataBuilderReturnDtoRule does not report a Data Builder that returns a DTO', function (): void {
