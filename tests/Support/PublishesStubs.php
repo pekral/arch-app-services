@@ -52,7 +52,7 @@ trait PublishesStubs
         }
     }
 
-    protected function removeFileIfExists(string $file): void
+    private function removeFileIfExists(string $file): void
     {
         if (file_exists($file)) {
             unlink($file);
