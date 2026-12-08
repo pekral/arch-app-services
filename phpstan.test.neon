@@ -66,10 +66,6 @@ services:
         tags:
             - phpstan.rules.rule
     -
-        class: Pekral\Arch\PHPStan\Rules\ActionInvokeArgumentsRule
-        tags:
-            - phpstan.rules.rule
-    -
         class: Pekral\Arch\PHPStan\Rules\NoEloquentStorageMethodsInActionsRule
         tags:
             - phpstan.rules.rule
@@ -128,12 +124,5 @@ services:
                 - onQueue
                 - onGroup
                 - onTenantGroup
-        tags:
-            - phpstan.rules.rule
-    -
-        class: Pekral\Arch\PHPStan\Rules\EntryPointsUseActionsRule
-        arguments:
-            entryPointNamespaces:
-                - Pekral\Arch\Tests\Fixtures\PHPStan\EntryPointsUseActionsRule\Listeners\
         tags:
             - phpstan.rules.rule

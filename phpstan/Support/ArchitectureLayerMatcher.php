@@ -54,17 +54,7 @@ final class ArchitectureLayerMatcher
 
     public static function isService(ClassReflection $classReflection): bool
     {
-        return $classReflection->isClass() && self::isServiceType($classReflection);
-    }
-
-    public static function isServiceType(ClassReflection $classReflection): bool
-    {
-        return self::isOfAnyType($classReflection, self::SERVICE_TYPES);
-    }
-
-    public static function isModelManagerType(ClassReflection $classReflection): bool
-    {
-        return self::isOfAnyType($classReflection, self::MODEL_MANAGER_TYPES);
+        return $classReflection->isClass() && self::isOfAnyType($classReflection, self::SERVICE_TYPES);
     }
 
     /**
