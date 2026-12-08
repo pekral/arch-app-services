@@ -176,7 +176,7 @@ public function __construct(private UserPayloadBuilder $payloadBuilder) {}
 
 #### [DataBuilderReturnDtoRule](../phpstan/Rules/DataBuilderReturnDtoRule.php)
 
-**TL;DR:** A public method of a Data Builder (a class implementing `ArchDataBuilder`) returns a DTO extending `Spatie\LaravelData\Data`, never an array. The `build()` method of the `DataBuilder` trait is not reported; use its typed variant `buildDto()`.
+**TL;DR:** A public method of a Data Builder (a class implementing `ArchDataBuilder`) whose return type is iterable returns a Laravel collection, never an array or another iterable; a structured record is a DTO extending `Spatie\LaravelData\Data`. A non-iterable return type is not checked. The `build()` method of the `DataBuilder` trait is not reported; use its typed variant `buildDto()`.
 
 **Example reported:** In a Data Builder.
 
@@ -1445,7 +1445,7 @@ final readonly class CreateUser implements ArchAction
 
 ### 22. DataBuilderReturnDtoRule
 
-**Purpose:** Makes the public result of a Data Builder a DTO instead of an array.
+**Purpose:** Makes an iterable public result of a Data Builder a Laravel collection instead of an array, and points to a DTO for a structured record.
 
 **Rationale:** An array carries its shape only in keys the consumer must know, and any step after the builder can change it. A DTO makes the shape part of the type. The rule mirrors `ActionReturnDtoRule`, which asks the same of an Action.
 
@@ -1453,7 +1453,7 @@ final readonly class CreateUser implements ArchAction
 
 **Error identifier:** `arch.dataBuilderReturnDto`
 
-**Behavior:** a public method of a Data Builder is reported when its return type is an array, whether declared natively or in PHPDoc (`array<string, mixed>`, `list<string>`, `?array`). A method that returns a DTO or a scalar is not reported. Protected and private methods are not reported.
+**Behavior:** the rule checks only a public method whose return type is iterable, whether declared natively or in PHPDoc. Such a method is reported unless it returns a Laravel collection (`Illuminate\Support\Enumerable`: `Collection`, `LazyCollection`, an Eloquent `Collection`). Reported return types include `array<string, mixed>`, `list<string>`, `?array`, `iterable`, `Generator` and another `Traversable` such as `ArrayObject`. A method whose return type is not iterable — a DTO, a scalar, any other object — is not checked and can return anything. Protected and private methods are not reported.
 
 The `build()` method that the `Pekral\Arch\DataBuilder\DataBuilder` trait supplies returns an array by design and is not reported. A public array method that the class declares itself, or that another trait supplies, is reported.
 
@@ -1469,7 +1469,7 @@ final readonly class UserPayloadBuilder implements ArchDataBuilder
 }
 ```
 
-**Correct approach:** return a DTO. A Data Builder that uses the `DataBuilder` trait calls `buildDto()`; the pipes keep working on arrays.
+**Correct approach:** return a DTO for a structured record, or a Laravel collection for a list. A Data Builder that uses the `DataBuilder` trait calls `buildDto()`; the pipes keep working on arrays.
 
 ```php
 final class UserPayloadBuilder implements ArchDataBuilder

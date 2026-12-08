@@ -139,7 +139,7 @@ The return value is an instance of `$dtoClass`.
 $dto = $this->buildDto($data, CreateUserDTO::class, [LowercaseEmailPipe::class]);
 ```
 
-`build()` stays for backward compatibility. A class that implements `ArchDataBuilder` returns a DTO from its public methods, and the `DataBuilderReturnDtoRule` PHPStan rule reports a public method that returns an array. See [DataBuilderReturnDtoRule](phpstan-rules.md#22-databuilderreturndtorule).
+`build()` stays for backward compatibility. A class that implements `ArchDataBuilder` returns a DTO or a Laravel collection from its public methods, and the `DataBuilderReturnDtoRule` PHPStan rule reports a public method whose iterable return type is not a Laravel collection (an array, `iterable`, a `Generator`). See [DataBuilderReturnDtoRule](phpstan-rules.md#22-databuilderreturndtorule).
 
 ## Examples
 

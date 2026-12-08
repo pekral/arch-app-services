@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Pekral\Arch\PHPStan\Rules;
 
+use Illuminate\Support\Enumerable;
 use Pekral\Arch\DataBuilder\ArchDataBuilder;
 use Pekral\Arch\DataBuilder\DataBuilder;
 use PhpParser\Node;
@@ -13,16 +14,11 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 
 /**
- * Enforces that a public method of a Data Builder never returns a raw array.
- * Structured data returned from a Data Builder must be wrapped in a DTO
- * (a class extending Spatie\LaravelData\Data).
- *
- * A Data Builder is a class that implements ArchDataBuilder. The array-returning build() method that the
- * DataBuilder trait supplies is not reported; buildDto() is its typed variant.
- *
  * @implements \PHPStan\Rules\Rule<\PhpParser\Node\Stmt\ClassMethod>
  */
 final readonly class DataBuilderReturnDtoRule implements Rule
@@ -56,14 +52,15 @@ final readonly class DataBuilderReturnDtoRule implements Rule
         $methodReflection = $classReflection->getMethod($node->name->toString(), $scope);
         $variant = ParametersAcceptorSelector::combineAcceptors($methodReflection->getVariants());
 
-        if (!TypeCombinator::removeNull($variant->getReturnType())->isArray()->yes()) {
+        if (!$this->isIterableOutsideLaravelCollection(TypeCombinator::removeNull($variant->getReturnType()))) {
             return [];
         }
 
         return [
             RuleErrorBuilder::message(
                 sprintf(
-                    'Data Builder class "%s" method %s() must not return array. Use a DTO extending "%s" instead.',
+                    'Data Builder class "%s" method %s() must not return an array or another iterable. '
+                    . 'Use a DTO extending "%s" or a Laravel collection instead.',
                     $classReflection->getName(),
                     $node->name->toString(),
                     self::SPATIE_DATA_CLASS,
@@ -72,6 +69,12 @@ final readonly class DataBuilderReturnDtoRule implements Rule
                 ->identifier(self::IDENTIFIER)
                 ->build(),
         ];
+    }
+
+    private function isIterableOutsideLaravelCollection(Type $returnType): bool
+    {
+        return $returnType->isIterable()->yes()
+            && !new ObjectType(Enumerable::class)->isSuperTypeOf($returnType)->yes();
     }
 
     private function isSuppliedByDataBuilderTrait(Scope $scope): bool
