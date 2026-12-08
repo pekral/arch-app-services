@@ -175,11 +175,7 @@ final class MakeArchServiceCommandTest extends TestCase
             $this->generatedPath . '/' . $model . '/' . $model . 'Repository.php',
         ];
 
-        foreach ($files as $file) {
-            $this->removeFileIfExists($file);
-        }
-
-        $this->removeDirectoryIfEmpty($this->generatedPath . '/' . $model);
+        $this->removeGeneratedFiles($files, [$this->generatedPath . '/' . $model]);
     }
 
 }
