@@ -92,10 +92,6 @@ services:
         tags:
             - phpstan.rules.rule
     -
-        class: Pekral\Arch\PHPStan\Rules\ActionInvokeArgumentsRule
-        tags:
-            - phpstan.rules.rule
-    -
         class: Pekral\Arch\PHPStan\Rules\ActionReturnDtoRule
         tags:
             - phpstan.rules.rule
@@ -129,9 +125,5 @@ services:
             - phpstan.rules.rule
     -
         class: Pekral\Arch\PHPStan\Rules\NoDispatchInServicesRule
-        tags:
-            - phpstan.rules.rule
-    -
-        class: Pekral\Arch\PHPStan\Rules\EntryPointsUseActionsRule
         tags:
             - phpstan.rules.rule
