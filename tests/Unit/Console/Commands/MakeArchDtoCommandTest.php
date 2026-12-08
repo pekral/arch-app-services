@@ -67,7 +67,6 @@ final class MakeArchDtoCommandTest extends TestCase
         $files = [
             $this->generatedPath . '/TestDto.php',
             $this->generatedPath . '/User/CreateUserDto.php',
-            $this->generatedPath . '/PublishedProbeDto.php',
         ];
 
         foreach ($files as $file) {

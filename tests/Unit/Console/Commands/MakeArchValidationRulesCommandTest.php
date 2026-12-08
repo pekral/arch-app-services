@@ -65,7 +65,6 @@ final class MakeArchValidationRulesCommandTest extends TestCase
     private function cleanupGeneratedFiles(): void
     {
         $files = [
-            $this->generatedPath . '/PublishedProbeValidationRules.php',
             $this->generatedPath . '/TestValidationRules.php',
             $this->generatedPath . '/User/UserValidationRules.php',
         ];
