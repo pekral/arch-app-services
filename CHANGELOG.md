@@ -4,7 +4,9 @@ All notable changes to `arch-app-services` will be documented in this file.
 
 ## [Unreleased]
 
-- 🔧 **Changed**: `DataBuilderReturnDtoRule` (`arch.dataBuilderReturnDto`) checks only a public Data Builder method whose return type is iterable, and reports it unless it returns a Laravel collection (`Illuminate\Support\Enumerable`). Besides an array, the rule now also reports `iterable`, `Generator` and another `Traversable` such as `ArrayObject`, so an existing project can see new errors. A method whose return type is not iterable is still not reported. The error message now names a Laravel collection next to the DTO
+## [0.6.1] - 2026-12-08
+
+- 🔧 **Changed**: `DataBuilderReturnDtoRule` (`arch.dataBuilderReturnDto`) checks only a public Data Builder method whose return type is iterable, and reports it unless it returns a Laravel collection (`Illuminate\Support\Enumerable`). Besides an array, the rule now also reports `iterable`, `Generator` and another `Traversable` such as `ArrayObject`, so an existing project can see new errors. A method whose return type is not iterable is still not reported. The error message now names a Laravel collection next to the DTO (#200)
 
 ## [0.6.0] - 2026-12-08
 
