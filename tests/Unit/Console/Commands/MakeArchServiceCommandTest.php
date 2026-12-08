@@ -7,11 +7,7 @@ namespace Pekral\Arch\Tests\Unit\Console\Commands;
 use Pekral\Arch\Tests\Support\PublishesStubs;
 use Pekral\Arch\Tests\TestCase;
 
-use function file_exists;
 use function file_get_contents;
-use function is_dir;
-use function rmdir;
-use function unlink;
 
 final class MakeArchServiceCommandTest extends TestCase
 {
@@ -184,20 +180,6 @@ final class MakeArchServiceCommandTest extends TestCase
         }
 
         $this->removeDirectoryIfEmpty($this->generatedPath . '/' . $model);
-    }
-
-    private function removeFileIfExists(string $file): void
-    {
-        if (file_exists($file)) {
-            unlink($file);
-        }
-    }
-
-    private function removeDirectoryIfEmpty(string $directory): void
-    {
-        if (is_dir($directory) && $this->isDirectoryEmpty($directory)) {
-            rmdir($directory);
-        }
     }
 
 }

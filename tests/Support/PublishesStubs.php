@@ -7,11 +7,15 @@ namespace Pekral\Arch\Tests\Support;
 use Pekral\Arch\ArchServiceProvider;
 
 use function count;
+use function file_exists;
 use function file_get_contents;
 use function file_put_contents;
+use function is_dir;
 use function mkdir;
+use function rmdir;
 use function scandir;
 use function str_replace;
+use function unlink;
 
 /**
  * @property \Illuminate\Foundation\Application $app
@@ -33,7 +37,36 @@ trait PublishesStubs
         );
     }
 
-    protected function isDirectoryEmpty(string $directory): bool
+    /**
+     * @param array<int, string> $files
+     * @param array<int, string> $directories
+     */
+    protected function removeGeneratedFiles(array $files, array $directories): void
+    {
+        foreach ($files as $file) {
+            $this->removeFileIfExists($file);
+        }
+
+        foreach ($directories as $directory) {
+            $this->removeDirectoryIfEmpty($directory);
+        }
+    }
+
+    protected function removeFileIfExists(string $file): void
+    {
+        if (file_exists($file)) {
+            unlink($file);
+        }
+    }
+
+    protected function removeDirectoryIfEmpty(string $directory): void
+    {
+        if (is_dir($directory) && $this->isDirectoryEmpty($directory)) {
+            rmdir($directory);
+        }
+    }
+
+    private function isDirectoryEmpty(string $directory): bool
     {
         $files = scandir($directory);
 
