@@ -7,11 +7,7 @@ namespace Pekral\Arch\Tests\Unit\Console\Commands;
 use Pekral\Arch\Tests\Support\PublishesStubs;
 use Pekral\Arch\Tests\TestCase;
 
-use function file_exists;
 use function file_get_contents;
-use function is_dir;
-use function rmdir;
-use function unlink;
 
 final class MakeArchDtoCommandTest extends TestCase
 {
@@ -57,34 +53,18 @@ final class MakeArchDtoCommandTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->cleanupGeneratedFiles();
+        $this->removeGeneratedFiles(
+            [
+                $this->generatedPath . '/TestDto.php',
+                $this->generatedPath . '/User/CreateUserDto.php',
+            ],
+            [
+                $this->generatedPath . '/User',
+                $this->generatedPath,
+            ],
+        );
 
         parent::tearDown();
-    }
-
-    private function cleanupGeneratedFiles(): void
-    {
-        $files = [
-            $this->generatedPath . '/TestDto.php',
-            $this->generatedPath . '/User/CreateUserDto.php',
-        ];
-
-        foreach ($files as $file) {
-            if (file_exists($file)) {
-                unlink($file);
-            }
-        }
-
-        $directories = [
-            $this->generatedPath . '/User',
-            $this->generatedPath,
-        ];
-
-        foreach ($directories as $directory) {
-            if (is_dir($directory) && $this->isDirectoryEmpty($directory)) {
-                rmdir($directory);
-            }
-        }
     }
 
 }
