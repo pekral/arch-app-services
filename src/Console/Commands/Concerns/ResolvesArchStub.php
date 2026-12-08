@@ -9,8 +9,6 @@ use Pekral\Arch\ArchServiceProvider;
 use function is_file;
 
 /**
- * Resolves a stub path: the application's published stub wins over the bundled one.
- *
  * @property \Illuminate\Contracts\Foundation\Application $laravel
  */
 trait ResolvesArchStub
