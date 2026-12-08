@@ -130,16 +130,6 @@ The `#[InTransaction]` attribute requires the `TransactionAwareAction` trait and
 
 The package ships 28 PHPStan rules in the `Pekral\Arch\PHPStan\Rules` namespace. Installation alone does not enable them; register the rules you want in your PHPStan configuration. [All PHPStan rules: descriptions and reported examples](docs/phpstan-rules.md#rule-summary) helps you choose which rules to enable.
 
-A Service combines reads and writes and does not orchestrate side effects. `NoDispatchInServicesRule` reports a job or event dispatch inside a Service: the helpers `dispatch()`, `dispatch_sync()`, `event()` and `broadcast()`; the dispatching methods of the `Bus`, `Event`, `Queue` and `Broadcast` facades (also through their global aliases), of an injected bus, event or queue dispatcher and of `Queue::connection()`; `send()` / `sendNow()` on an anonymous broadcast; `Bus::chain()->dispatch()` and `Bus::batch()->dispatch()`; `DispatchesJobs`; `Job::dispatch*()`; and `new PendingDispatch`. The exact method lists are in the [rule documentation](docs/phpstan-rules.md#23-nodispatchinservicesrule). The identifier is `arch.noDispatchInService`; move the dispatch into an Action. Silence a legitimate exception with PHPStan's `ignoreErrors` on that identifier:
-
-```neon
-parameters:
-    ignoreErrors:
-        -
-            identifier: arch.noDispatchInService
-            path: app/Services/LegacyFeedModelService.php
-```
-
 ## Documentation
 
 | Topic | Guide |
@@ -159,7 +149,7 @@ More working patterns are in [`examples/`](examples).
 
 Repository development uses PHP 8.5, matching CI. The test suite uses SQLite and DynamoDB Local; `composer test:coverage` starts the local Docker Compose service through the bundled script.
 
-Coverage is measured by [TurboCov](https://github.com/shipmonk-rnd/turbocov) in its PCOV compatibility mode, pinned in `scripts/turbocov.json`. `composer coverage:install` builds the pinned release from its official source archive (SHA-256 verified) into `build/turbocov/`; it needs `phpize` and `php-config` of the PHP that runs the tests and it changes no global PHP or `php.ini` setting. `scripts/run-with-turbocov.php` starts the test run with a private ini that loads TurboCov and removes PCOV and Xdebug. The run stops before the tests when TurboCov is missing, is not the loaded engine or reports no coverage for a probe file. `TURBOCOV_EXTENSION` points to an already installed `turbocov.so` built in PCOV compatibility mode.
+Coverage is measured by [TurboCov](https://github.com/shipmonk-rnd/turbocov) in its PCOV compatibility mode, pinned in `scripts/turbocov.json`. `composer coverage:install` builds it into `build/turbocov/` and needs `phpize` and `php-config` of the same PHP version that runs the tests; it changes no global PHP setting. To use an already built `turbocov.so`, set `TURBOCOV_EXTENSION` to its path.
 
 ```bash
 composer install
