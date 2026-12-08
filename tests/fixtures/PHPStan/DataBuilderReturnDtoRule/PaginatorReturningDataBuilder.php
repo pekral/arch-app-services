@@ -4,8 +4,6 @@ declare(strict_types = 1);
 
 namespace Pekral\Arch\Tests\Fixtures\PHPStan\DataBuilderReturnDtoRule;
 
-use Illuminate\Contracts\Pagination\CursorPaginator as CursorPaginatorContract;
-use Illuminate\Contracts\Pagination\Paginator as PaginatorContract;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
@@ -51,17 +49,17 @@ final readonly class PaginatorReturningDataBuilder implements ArchDataBuilder
     }
 
     /**
-     * @return \Illuminate\Contracts\Pagination\Paginator<int, string>
+     * @return \Illuminate\Pagination\Paginator<int, string>
      */
-    public function simpleNames(): PaginatorContract
+    public function simpleNames(): Paginator
     {
         return new Paginator([], 15);
     }
 
     /**
-     * @return \Illuminate\Contracts\Pagination\CursorPaginator<int, string>
+     * @return \Illuminate\Pagination\CursorPaginator<int, string>
      */
-    public function cursorNames(): CursorPaginatorContract
+    public function cursorNames(): CursorPaginator
     {
         return new CursorPaginator([], 15);
     }
