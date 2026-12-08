@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace Pekral\Arch\PHPStan\Rules;
 
+use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Support\Enumerable;
 use Pekral\Arch\DataBuilder\ArchDataBuilder;
 use Pekral\Arch\DataBuilder\DataBuilder;
@@ -17,6 +19,7 @@ use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use Spatie\LaravelData\Contracts\BaseDataCollectable;
 
 /**
  * @implements \PHPStan\Rules\Rule<\PhpParser\Node\Stmt\ClassMethod>
@@ -27,6 +30,13 @@ final readonly class DataBuilderReturnDtoRule implements Rule
     public const string IDENTIFIER = 'arch.dataBuilderReturnDto';
 
     private const string SPATIE_DATA_CLASS = 'Spatie\LaravelData\Data';
+
+    private const array ALLOWED_ITERABLE_TYPES = [
+        Enumerable::class,
+        BaseDataCollectable::class,
+        Paginator::class,
+        CursorPaginator::class,
+    ];
 
     public function getNodeType(): string
     {
@@ -52,7 +62,7 @@ final readonly class DataBuilderReturnDtoRule implements Rule
         $methodReflection = $classReflection->getMethod($node->name->toString(), $scope);
         $variant = ParametersAcceptorSelector::combineAcceptors($methodReflection->getVariants());
 
-        if (!$this->isIterableOutsideLaravelCollection(TypeCombinator::removeNull($variant->getReturnType()))) {
+        if (!$this->isDisallowedIterable(TypeCombinator::removeNull($variant->getReturnType()))) {
             return [];
         }
 
@@ -60,7 +70,7 @@ final readonly class DataBuilderReturnDtoRule implements Rule
             RuleErrorBuilder::message(
                 sprintf(
                     'Data Builder class "%s" method %s() must not return an array or another iterable. '
-                    . 'Use a DTO extending "%s" or a Laravel collection instead.',
+                    . 'Use a DTO extending "%s", a Laravel collection, a data collection or a paginator instead.',
                     $classReflection->getName(),
                     $node->name->toString(),
                     self::SPATIE_DATA_CLASS,
@@ -71,10 +81,13 @@ final readonly class DataBuilderReturnDtoRule implements Rule
         ];
     }
 
-    private function isIterableOutsideLaravelCollection(Type $returnType): bool
+    private function isDisallowedIterable(Type $returnType): bool
     {
-        return $returnType->isIterable()->yes()
-            && !new ObjectType(Enumerable::class)->isSuperTypeOf($returnType)->yes();
+        $allowedIterableType = TypeCombinator::union(
+            ...array_map(static fn (string $className): Type => new ObjectType($className), self::ALLOWED_ITERABLE_TYPES),
+        );
+
+        return $returnType->isIterable()->yes() && !$allowedIterableType->isSuperTypeOf($returnType)->yes();
     }
 
     private function isSuppliedByDataBuilderTrait(Scope $scope): bool
