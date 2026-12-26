@@ -13,6 +13,19 @@ permissions:
   contents: read
 
 jobs:
+  ai-instruction-checker:
+    name: "Run AI instruction checker"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Run AI instruction checker
+        run: composer ai-instructions-check
+
   check-all:
     name: "Run all checks (PHP 8.5)"
     runs-on: ubuntu-latest
