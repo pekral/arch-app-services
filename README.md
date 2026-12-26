@@ -160,8 +160,9 @@ composer test:coverage
 | Command | Checks |
 | --- | --- |
 | `composer analyse` | PHPStan static analysis |
+| `composer ai-instructions-check` | Downloads the matching macOS or Linux AI Instruction Checker 0.1.0 binary to `build/`, verifies its pinned SHA-256 checksum and checks the Codex and Claude Code instructions |
 | `composer security-audit` | Dependencies against known security advisories |
-| `composer check` | Composer normalization, PHPCS, Pint, Rector dry run, PHPStan, dependency audit and tests with a 100% coverage threshold |
+| `composer check` | Composer normalization, AI Instruction Checker, PHPCS, Pint, Rector dry run, PHPStan, dependency audit and tests with a 100% coverage threshold |
 
 [Checkers](https://github.com/pekral/arch-app-services/actions/workflows/checkers.yml) runs on pushes and pull requests to `master`/`main`, and weekly.
 
