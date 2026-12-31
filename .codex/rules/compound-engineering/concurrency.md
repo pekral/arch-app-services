@@ -1,5 +1,5 @@
 ---
-description: Compound engineering — concurrency on a shared git working tree: the scope-conditioned write-lock, its stale-reclaim probe, the worktree stance, the one sanctioned parallel-unit path, the single machine-wide gate lock, and the processing of multiple sources.
+description: "Compound engineering — concurrency on a shared git working tree: the scope-conditioned write-lock, its stale-reclaim probe, the worktree stance, the one sanctioned parallel-unit path, the single machine-wide gate lock, and the processing of multiple sources."
 paths:
   - ".claude/run/**"
 ---

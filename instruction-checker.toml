@@ -1,0 +1,6 @@
+rules = ".codex/rules"
+exclude = [".claude", "build", ".codex/run"]
+
+[aliases]
+"@rules" = ".codex/rules"
+"@skills" = ".agents/skills"

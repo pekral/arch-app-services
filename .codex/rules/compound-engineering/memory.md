@@ -1,5 +1,5 @@
 ---
-description: Compound engineering — the per-project memory: where docs/memory/PROJECT_MEMORY.md lives, its entry format, the read protocol with the per-dispatch slice and the per-role filter, and the write protocol that compacts after every write.
+description: "Compound engineering — the per-project memory: where docs/memory/PROJECT_MEMORY.md lives, its entry format, the read protocol with the per-dispatch slice and the per-role filter, and the write protocol that compacts after every write."
 paths:
   - ".claude/run/**"
   - "docs/memory/**"
